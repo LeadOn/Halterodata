@@ -60,6 +60,9 @@ export default defineNuxtConfig({
     "/": {swr: 300},
     "/athlete/**": {swr: 600},
     "/competition/**": {swr: 3600},
+    "/club/**": {swr: 600},
+    "/clubs": {swr: 600},
+    "/classements": {swr: 600},
   },
 
   nitro: {

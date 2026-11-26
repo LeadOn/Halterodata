@@ -61,35 +61,56 @@ tous les environnements (voir `.env.example`).
 
 ## Pages
 
-| Route               | Contenu                                                                                                                 |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `/`                 | Recherche, compétition en cours à la une, athlètes épinglés (`app.config.ts`), liste paginée des compétitions (~10 000) |
-| `/athlete/[id]`     | Identité, records et dernières performances, compétitions paginées et cherchables                                       |
-| `/competition/[id]` | Compteurs, résultats classés par catégorie et série (rang, podium), filtre par catégorie, athlète, club ou licence      |
+| Route               | Contenu                                                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `/`                 | Barre de recherche, compétition en cours à la une, liste paginée des compétitions (~10 000)                            |
+| `/athlete/[id]`     | Identité (âge, sexe, catégorie, club), saison vs records, progression par saison, réussite des essais, résultats       |
+| `/competition/[id]` | Compteurs, résultats classés par catégorie et série (rang, podium), filtre par catégorie, athlète, club ou licence     |
+| `/clubs`            | Clubs, paginés et cherchables                                                                                          |
+| `/club/[name]`      | Athlètes du club classés par IWF sur une saison (`?saison=`), filtre par sexe et par nom, compétitions de la saison    |
+| `/classements`      | Chiffres du site, classements par catégorie de poids (`?saison=` `?sexe=` `?tri=` `?categorie=`), top clubs            |
+| `/recherche`        | Recherche globale (`?q=`, `?type=`, `?page=`) : athlètes (nom dans n'importe quel ordre, licence), clubs, compétitions |
 
 Un identifiant de route qui n'est pas un entier positif donne un 404 sans
 appeler l'API.
+
+### Navigation
+
+Trois entrées (Compétitions, Classements, Clubs) et la recherche, qui ouvre
+`/recherche` comme la barre de l'accueil ; le logo mène à l'accueil. Les
+athlètes se trouvent par la recherche, les classements, les clubs et les
+résultats, pas par une liste. Tout nom d'athlète, de club ou
+de compétition est un lien. Les filtres qui méritent d'être partagés (saison,
+sexe, tri, catégorie) vivent dans l'URL ; le filtre de nom d'une page reste
+local. Les sections d'une fiche athlète sont des ancres (`#records`,
+`#progression`, `#reussite`, `#resultats`).
 
 ## Arborescence
 
 ```
 app/
-├─ app.config.ts            contenu éditorial (athlètes épinglés)
+├─ app.config.ts            contenu éditorial (photos des fiches athlètes)
 ├─ app.vue · error.vue      racine et page d'erreur (404 / 5xx)
 ├─ layouts/default.vue      navigation flottante sur bandeau marine, pied de page
-├─ pages/                   index, athlete/[id], competition/[id]
+├─ pages/                   index, athlete/[id], competition/[id], clubs,
+│                           club/[name], classements, recherche
 ├─ components/
 │  ├─ ui/                   primitives du design system, sans logique métier
-│  ├─ Athlete/              Card (carte photo), CardSkeleton, Profile, Records
-│  └─ Competition/          Featured, Header, List, ResultsTable
-├─ composables/             useCompetitionSearch
+│  ├─ Athlete/              List, Profile, Records, Progress, Success,
+│  │                        SeasonResults
+│  ├─ Club/                 AthleteTable, List
+│  ├─ Competition/          Featured, Header, List, ResultsTable
+│  └─ Ranking/              CategoryCard, SeasonBars
+├─ composables/             usePaginatedSearch, useUncachedOnFailure
 ├─ lib/
-│  ├─ api/                  config.ts (client unique), athleteApi, competitionApi
+│  ├─ api/                  config.ts (client unique), athleteApi, competitionApi,
+│  │                        clubApi, rankingApi
 │  ├─ types/                interfaces des entrées/sorties de l'API
 │  └─ utils/                parse, apiParsers, format, competition, results,
-│                           athlete, pagination
+│                           athlete, athleteResults, category, season, club,
+│                           ranking, chart, pagination
 └─ assets/css/main.css      jetons du design system, utilitaires, reset
-public/                     favicons, photos des athlètes épinglés, robots.txt
+public/                     favicons, photos des fiches athlètes, robots.txt
 tests/
 ├─ unit/                    parseurs, utilitaires, composables
 └─ components/              montage de composants
@@ -137,7 +158,8 @@ page ─► useCompetitionSearch (listes paginées de compétitions)
   vient d'un changement du back, les deux côtés se mettent à jour dans le même
   changement.
 - **Chargement.** `useAsyncData` (SSR, SEO), jamais `onMounted` + `ref`. Une
-  liste paginée de compétitions passe toujours par `useCompetitionSearch`.
+  liste paginée de l'API (compétitions, clubs) passe toujours par
+  `usePaginatedSearch`.
 - **Erreurs.** `apiRequest` convertit tout échec en `createError` portant le
   code HTTP. La page relance l'erreur de sa ressource principale au niveau du
   setup (`throw`, ce qui affiche `error.vue`) et affiche `UiErrorState` avec
@@ -149,9 +171,9 @@ page ─► useCompetitionSearch (listes paginées de compétitions)
 
 - Les pages sont servies en SWR depuis un **cache partagé** entre visiteurs
   (`routeRules` de `nuxt.config.ts` : 5 min pour `/`, 10 min pour un athlète,
-  1 h pour une compétition). Ajuster ces durées plutôt que d'ajouter un cache
-  ailleurs. Le cache est sur disque et non en mémoire, à cause du volume de
-  pages crawlables.
+  1 h pour une compétition, 10 min pour les clubs et les classements).
+  Ajuster ces durées plutôt que d'ajouter un cache ailleurs. Le cache est sur
+  disque et non en mémoire, à cause du volume de pages crawlables.
 - Rien de ce qui dépend du visiteur ou de l'heure (« il y a 2 h ») ne se rend
   côté serveur : le HTML servi a pu être généré pour un autre visiteur, il y a
   jusqu'à une heure.
@@ -164,7 +186,7 @@ page ─► useCompetitionSearch (listes paginées de compétitions)
 - Libellés, formats de date et variantes de badge : fonctions de `lib/utils/`,
   jamais de calcul dans un template. Préférer un `computed` à une expression
   longue dans le template.
-- Contenu éditorial (athlètes épinglés…) dans `app.config.ts`, jamais en dur
+- Contenu éditorial (photos des athlètes…) dans `app.config.ts`, jamais en dur
   dans un composant.
 - Un composant a une racine unique (pas de commentaire à la racine du
   template).
@@ -192,21 +214,27 @@ Tricolore ») ; le code fait foi.
 - **Utilitaires maison** : `bg-stripes` (fond marine rayé), `page-container`
   (largeur et marges du contenu).
 - **Primitives `ui/`** : `UiButton`, `UiCard`, `UiBadge`, `UiStat`,
-  `UiSectionHeader` (titre en deux tons), `UiPageHero` (bandeau marine de
-  page), `UiTricolorStripe`, `UiLogo`, `UiDateTile`, `UiIcon`, `UiSkeleton`,
-  `UiSearchInput`, `UiPageSizeSelect`, `UiPagination`, `UiLoadingState`,
-  `UiEmptyState`, `UiErrorState`.
+  `UiPillGroup` (choix exclusif en pilules `aria-pressed`), `UiRankBadge`
+  (rang avec médaille), `UiSectionHeader` (titre en deux tons), `UiPageHero`
+  (bandeau marine de page), `UiTricolorStripe`, `UiLogo`, `UiDateTile`,
+  `UiIcon`, `UiSkeleton`, `UiSearchInput`, `UiPageSizeSelect`,
+  `UiPagination`, `UiLoadingState`, `UiEmptyState`, `UiErrorState`.
 - **Formes** : pilule (`rounded-full`) pour boutons, champs et badges ;
   `rounded-2xl` pour lignes et tuiles ; `rounded-3xl` pour les cartes. Pas
   d'ombre : la hiérarchie passe par les bordures et les fonds.
 - **Mouvement** : 150 à 300 ms, couleurs et `transform` uniquement.
+- **Graphiques** : SVG écrit à la main, sans librairie. La géométrie se
+  calcule dans `lib/utils/chart.ts` (testée), le composant ne fait que tracer.
+  Chaque graphique a un `aria-label` qui résume les valeurs ; la courbe de
+  progression a aussi son tableau des valeurs.
 
 ## Composants, style et accessibilité
 
 - Réutiliser les primitives de `components/ui/` avant d'écrire du Tailwind.
   Une UI répétée devient un composant.
 - Tailwind uniquement : pas de bloc `<style>` (ESLint bloquant), ni Sass, ni
-  CSS-in-JS. Utilitaires Tailwind plutôt que `style` en ligne.
+  CSS-in-JS. Utilitaires Tailwind plutôt que `style` en ligne, sauf pour une
+  valeur calculée (largeur d'une barre de pourcentage).
 - Couleurs : jetons sémantiques de `main.css`, jamais de valeur hexadécimale
   dans un composant.
 - Formatage et ordre des classes : Prettier, ne pas les régler à la main.
@@ -278,6 +306,36 @@ Chacun est facile à réintroduire et difficile à diagnostiquer.
 - **`lastStats` et `bestStats` d'un athlète sont toujours des objets**, dont
   tous les champs valent `null` sans résultat. Le parseur accepte aussi
   `null` : garder les deux cas.
+- **Les catégories changent d'une saison à l'autre** (79 et 88 kg en
+  2025–26, 75, 85 et 95 kg en 2026–27). Toujours lire la catégorie du
+  résultat (`parseCategory`, `lib/utils/category.ts`), jamais une liste
+  fixe. Elle porte aussi la catégorie d'âge et le sexe (« SEN M 85 », espace
+  insécable avant le poids).
+- **Ne pas recalculer les meilleurs mouvements à partir des essais.** En U13,
+  Scoresheet additionne les essais : le meilleur arraché n'est pas le
+  meilleur essai. Records et courbes lisent `bestSnatch`, `bestCj`, `total` ;
+  seuls les taux de réussite lisent les essais.
+- **L'âge se calcule à l'année près, avec l'année en cours** (`getAge`) :
+  les résultats ne donnent que l'année de naissance. Le cache SSR étant
+  court, un âge en retard d'un an ne survit pas au 1er janvier. La fiche
+  athlète de Scoresheet montre la date complète : ne pas la reprendre, ce
+  serait republier la date de naissance de mineurs.
+- **Un club est identifié par son nom**, tel que Scoresheet l'écrit
+  (« ASPTT STRASBOURG »). Il passe encodé dans l'URL du site
+  (`getClubLink`) et en paramètre de requête vers l'API (`?name=`), car il
+  peut contenir une barre oblique.
+- **Une page rendue sans une de ses données serait mise en cache.** Une
+  ressource secondaire en erreur (`UiErrorState`) laisse la page en 200 : le
+  cache SWR la resservirait à tous pendant toute sa durée (vu en local quand
+  le front démarre avant l'API). Chaque page appelle `useUncachedOnFailure`
+  après ses chargements : la réponse part en 503, que Nitro ne garde pas.
+- **Le cache SSR survit aux reconstructions** : il est sur disque, dans le
+  dossier temporaire du système, et sert d'abord la version en cache (SWR).
+  En local, après un `npm run build`, une page déjà visitée peut s'afficher
+  avec l'ancien build : ajouter un paramètre (`?v=2`) pour voir la nouvelle.
+- **Une classe passée à un composant s'ajoute à celles de sa racine** : `hidden`
+  sur `<UiLogo>` perd face à son `inline-flex`. Envelopper le composant pour
+  le masquer selon la largeur.
 
 ## Lacunes connues
 
@@ -291,7 +349,15 @@ Chacun est facile à réintroduire et difficile à diagnostiquer.
   versions corrigées (alertes modérées tirées par Nuxt et `@vue/test-utils`,
   que `npm audit fix` ne savait corriger qu'en rétrogradant ces paquets). À
   retirer dès que leurs dépendances directes suivent.
-- **Pas d'optimisation d'images** : les photos des athlètes épinglés sont
+- **Pas de comparaison à la moyenne de la catégorie** dans la réussite des
+  essais, ni de records de France : il faudrait un agrégat national côté API
+  et l'import de la page « Records de France » de Scoresheet.
+- **Pas de barre d'onglets mobile** : sur mobile, l'en-tête garde le
+  monogramme, Classements, Clubs et la recherche ; Compétitions n'y figure
+  pas.
+- **Courbes limitées aux saisons importées** : Scoresheet publie les saisons
+  depuis 2019–20.
+- **Pas d'optimisation d'images** : les photos des fiches athlètes sont
   servies telles quelles (300 à 450 Ko).
 - **`favicon.ico` montre encore l'ancien logo** : les navigateurs récents
   prennent `favicon.svg`, l'`.ico` n'est qu'un repli à régénérer.

@@ -8,51 +8,56 @@
       </div>
     </UiPageHero>
 
+    <nav
+      aria-label="Sections de la fiche"
+      class="border-line bg-surface sticky top-0 z-20 border-b">
+      <div
+        class="page-container text-fg-muted flex gap-6 overflow-x-auto text-[0.9375rem] font-semibold whitespace-nowrap sm:gap-8">
+        <a
+          v-for="section in SECTIONS"
+          :key="section.id"
+          :href="`#${section.id}`"
+          class="hover:text-fg-strong hover:border-primary border-b-[3px] border-transparent py-4 transition-colors duration-150">
+          {{ section.label }}
+        </a>
+      </div>
+    </nav>
+
     <div class="page-container py-14 sm:py-20">
-      <section v-if="athlete" class="mb-16 sm:mb-20">
-        <UiSectionHeader title="Records" accent="personnels" />
-        <AthleteRecords :athlete="athlete" />
-      </section>
+      <UiErrorState
+        v-if="resultsError"
+        message="Impossible de charger les résultats de cet athlète."
+        @retry="refreshResults()" />
 
-      <section>
-        <UiSectionHeader
-          title="Ses"
-          accent="compétitions"
-          description="De la plus récente à la plus ancienne.">
-          <UiPageSizeSelect
-            :model-value="pageSize"
-            @update:model-value="setPageSize" />
-        </UiSectionHeader>
+      <UiLoadingState v-else-if="!results" />
 
-        <UiSearchInput
-          v-model="searchTerm"
-          label="Rechercher une compétition, une ligue"
-          class="mb-5"
-          @submit="search()"
-          @clear="clearSearch()" />
-
-        <UiErrorState
-          v-if="competitionsError"
-          message="Impossible de charger les compétitions de cet athlète."
-          @retry="refreshCompetitions()" />
-
-        <CompetitionList
-          :competitions="competitions"
-          :loading="loading"
-          :current-page="currentPage"
-          :page-size="pageSize"
-          :total-items="totalItems"
-          :total-pages="totalPages"
-          @page-change="changePage" />
-      </section>
+      <div v-else class="flex flex-col gap-16 sm:gap-20">
+        <section id="records" class="scroll-mt-20">
+          <AthleteRecords :results="results" />
+        </section>
+        <section id="progression" class="scroll-mt-20">
+          <AthleteProgress :results="results" />
+        </section>
+        <section id="reussite" class="scroll-mt-20">
+          <AthleteSuccess :results="results" />
+        </section>
+        <section id="resultats" class="scroll-mt-20">
+          <AthleteSeasonResults :results="results" />
+        </section>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import {getAthleteById} from "~/lib/api/athleteApi";
-import {getCompetitionsByAthleteId} from "~/lib/api/competitionApi";
-import type {CompetitionSearchParams} from "~/lib/api/competitionApi";
+import {getAthleteById, getAthleteResults} from "~/lib/api/athleteApi";
+
+const SECTIONS = [
+  {id: "records", label: "Records"},
+  {id: "progression", label: "Progression"},
+  {id: "reussite", label: "Réussite"},
+  {id: "resultats", label: "Résultats"},
+] as const;
 
 const route = useRoute();
 
@@ -78,6 +83,18 @@ if (athleteError.value) {
   throw athleteError.value;
 }
 
+const {
+  data: results,
+  error: resultsError,
+  refresh: refreshResults,
+} = await useAsyncData(
+  () => `athlete-${athleteId.value}-results`,
+  () => getAthleteResults(athleteId.value as number),
+  {watch: [athleteId]},
+);
+
+useUncachedOnFailure(() => Boolean(resultsError.value));
+
 useSeoMeta({
   title: () => athlete.value?.fullName ?? "Athlète",
   description: () => {
@@ -87,31 +104,10 @@ useSeoMeta({
     const parts = [
       club ? `${name} — ${club}.` : `${name}.`,
       best ? `Meilleur total : ${best} kg.` : null,
-      "Historique des compétitions et performances.",
+      "Records, progression par saison, réussite des essais et résultats.",
     ].filter(Boolean);
     return parts.join(" ");
   },
   ogTitle: () => `${athlete.value?.fullName ?? "Athlète"} — Halterodata`,
-});
-
-const {
-  competitions,
-  totalItems,
-  totalPages,
-  currentPage,
-  pageSize,
-  searchTerm,
-  loading,
-  error: competitionsError,
-  search,
-  clearSearch,
-  setPageSize,
-  changePage,
-  refresh: refreshCompetitions,
-} = await useCompetitionSearch({
-  key: () => `athlete-${athleteId.value}-competitions`,
-  fetcher: (params: CompetitionSearchParams) =>
-    getCompetitionsByAthleteId(athleteId.value as number, params),
-  watchSources: [athleteId],
 });
 </script>

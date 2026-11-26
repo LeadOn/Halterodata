@@ -4,14 +4,18 @@
 
 namespace Halterodata_POC.Application.Athletes.Queries.GetAll;
 
+using System.Globalization;
+using Halterodata_POC.Application.Competitions;
 using Halterodata_POC.Common.DTOs;
 using Halterodata_POC.Common.Interfaces;
+using Halterodata_POC.Domain;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 /// <summary>
 /// Handles <see cref="GetAllAthletesQuery"/>.
 /// </summary>
-public sealed class GetAllAthletesQueryHandler : IRequestHandler<GetAllAthletesQuery, ListResultDto<AthleteSummaryDto>>
+public sealed class GetAllAthletesQueryHandler : IRequestHandler<GetAllAthletesQuery, ListResultDto<AthleteListItemDto>>
 {
     private readonly IApplicationDbContext context;
 
@@ -30,12 +34,51 @@ public sealed class GetAllAthletesQueryHandler : IRequestHandler<GetAllAthletesQ
     /// <param name="request">The query.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The page.</returns>
-    public Task<ListResultDto<AthleteSummaryDto>> Handle(GetAllAthletesQuery request, CancellationToken cancellationToken)
+    public Task<ListResultDto<AthleteListItemDto>> Handle(GetAllAthletesQuery request, CancellationToken cancellationToken)
     {
-        return this.context.Athletes
+        return WhereMatches(this.context.Athletes, request.Keywords)
             .OrderBy(x => x.FullName)
             .ThenBy(x => x.Id)
-            .Select(AthleteProjections.ToSummary)
+            .Select(x => new AthleteListItemDto
+            {
+                Id = x.Id,
+                LicenceId = x.LicenceId,
+                FullName = x.FullName,
+                BirthYear = x.BirthYear,
+                CountryCode = x.CountryCode,
+                CurrentClub = x.CompetitionDetails
+                    .OrderByDescending(d => d.Competition.Date)
+                    .ThenByDescending(d => d.Id)
+                    .Select(d => d.Club)
+                    .FirstOrDefault(),
+            })
             .ToPageAsync(request.Page, request.PageSize, cancellationToken);
+    }
+
+    /// <summary>
+    /// Keeps the athletes whose name holds every word of the keywords, in any order and ignoring case (Scoresheet
+    /// writes both « Bastien BONNAMANT » and « BONNAMANT Bastien »), or whose licence is the keywords.
+    /// </summary>
+    private static IQueryable<Athlete> WhereMatches(IQueryable<Athlete> athletes, string? keywords)
+    {
+        if (string.IsNullOrWhiteSpace(keywords))
+        {
+            return athletes;
+        }
+
+        var trimmed = keywords.Trim();
+        if (int.TryParse(trimmed, NumberStyles.None, CultureInfo.InvariantCulture, out var licence))
+        {
+            return athletes.Where(x => x.LicenceId == licence);
+        }
+
+        foreach (var word in trimmed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var pattern = CompetitionQueryExtensions.ContainsPattern(word);
+            athletes = athletes.Where(x =>
+                EF.Functions.Like(x.FullName.ToLower(), pattern, CompetitionQueryExtensions.LikeEscapeCharacter));
+        }
+
+        return athletes;
     }
 }

@@ -107,8 +107,8 @@ traitée par `GetCompetitionByIdQueryHandler`, qui délègue à
    copyright portent le même nom.
 2. Le handler **projette** vers un DTO de `Common/DTOs` avec `Select` : jamais
    d'entité chargée puis recopiée, jamais d'entité renvoyée. Les projections
-   réutilisables vivent dans `AthleteProjections` et
-   `CompetitionQueryExtensions`.
+   réutilisables vivent dans `AthleteProjections`,
+   `CompetitionQueryExtensions` et `Results/ResultQueries`.
 3. Une liste se pagine avec `ToPageAsync` (`Application/PaginationExtensions.cs`),
    **sur une requête triée par une clé unique** (voir « Pièges »).
 4. Action du controller : `ActionResult<T>` typé, un `[ProducesResponseType<T>]`
@@ -135,6 +135,17 @@ traitée par `GetCompetitionByIdQueryHandler`, qui délègue à
 - **Cache** : les GET de données sont mis en cache 5 minutes en mémoire
   (`OutputCachePolicies.Data`, une entrée par query string). Après un import,
   l'API peut donc servir l'ancienne version jusqu'à 5 minutes.
+- **Recherche d'athlètes** : `GET /athlete?keywords=` garde les athlètes dont
+  le nom contient chaque mot, dans n'importe quel ordre (Scoresheet écrit
+  « Bastien BONNAMANT » comme « BONNAMANT Bastien »), ou dont la licence est
+  le nombre saisi. Chaque athlète porte son club actuel.
+- **Routes de statistiques** : `GET /athlete/{id}/result` (tous les
+  résultats d'un athlète, avec saison et rang), `GET /club` (liste paginée,
+  `keywords`), `GET /club/detail?name=&season=` (athlètes classés par IWF,
+  compétitions de la saison), `GET /ranking?season=&sex=&ageGroup=&sortBy=&top=&weight=`
+  (une catégorie de poids par entrée) et `GET /stats`. Sans `season`, la
+  saison est la plus récente (celle de la dernière compétition). Leurs
+  paramètres sont bornés par `ClubRequest` et `RankingRequest`.
 - **Le front consomme ce contrat** : tout changement de forme d'une réponse se
   répercute dans le même changement sur `frontend/app/lib/types/` et
   `frontend/app/lib/utils/apiParsers.ts`. `ApiContractTests` fige les noms de
@@ -227,6 +238,20 @@ complet avec un faux client. **Aucun test n'appelle le vrai Scoresheet.**
 
 ## Pièges
 
+- **`dotnet run` applique le profil de `launchSettings.json`**, dont les
+  variables d'environnement passent devant celles du processus. Avec le profil
+  `Local`, l'API lit la base de ce profil même si `DB_CONNECTION_STRING` est
+  donné en ligne de commande. Pour viser une autre base : `--no-launch-profile`.
+- **Catégorie, sexe et âge se lisent dans la catégorie du résultat**
+  (`SEN M 85`, espace insécable avant le poids) : `ResultCategory.Parse`.
+  Les catégories de poids changent d'une saison à l'autre ; ne jamais en
+  coder la liste.
+- **Un club n'est pas une entité** : c'est le texte `CompetitionDetail.Club`,
+  écrit par Scoresheet en capitales. Il sert d'identifiant et passe en
+  paramètre de requête (`?name=`), car il peut contenir une barre oblique.
+- **L'ordre des saisons vient de leurs compétitions** (`GetSeasonsAsync`) :
+  les identifiants de saison ne disent rien du calendrier.
+
 - **Paginer sans tri total, c'est paginer au hasard.** PostgreSQL ne garantit
   aucun ordre : un `Skip` / `Take` sur un tri non unique (une date seule) peut
   renvoyer un même élément sur deux pages. Toujours finir le tri par
@@ -281,6 +306,10 @@ complet avec un faux client. **Aucun test n'appelle le vrai Scoresheet.**
   à vérifier et à trancher avec la mise à jour des paquets.
 - **StyleCop 1.3 impose SA1315** : un paramètre reprend le nom de la méthode
   héritée (`Configure(EntityTypeBuilder<T> builder)`, pas `entity`).
+- **Classements et statistiques agrègent en mémoire** : `/ranking` et
+  `/stats` lisent tous les résultats de la saison (`ResultQueries.ToRows`)
+  avant de les regrouper. Le cache de sortie (5 minutes) absorbe les appels
+  répétés ; si une saison devient trop lourde, déplacer l'agrégat en SQL.
 - **EF Core et Npgsql restent en 10.0.x** : leurs versions 11 ne visent que
   .NET 11, alors que le projet est fixé sur .NET 10 (LTS) par `global.json`.
   Passer en 11 impose de changer de framework, pas seulement de paquet.

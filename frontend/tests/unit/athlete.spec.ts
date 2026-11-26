@@ -9,6 +9,7 @@ const athlete: AthleteDto = {
   birthYear: null,
   countryCode: "FR",
   currentClub: null,
+  sex: null,
   lastStats: null,
   bestStats: null,
 };

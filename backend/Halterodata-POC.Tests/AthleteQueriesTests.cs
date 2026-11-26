@@ -78,4 +78,28 @@ public sealed class AthleteQueriesTests : IDisposable
 
         Assert.Equal(["Anne ABEL", "Zoé ZED"], result.Results.Select(x => x.FullName));
     }
+
+    [Fact]
+    public async Task Athletes_are_searched_by_every_word_in_any_order_or_by_licence()
+    {
+        var bastien = TestDatabase.Athlete(137264, "Bastien BONNAMANT");
+        var melanie = TestDatabase.Athlete(124208, "Melanie BONNAMANT");
+        var competition = TestDatabase.Competition(1, new DateTime(2025, 1, 1));
+        competition.Details.Add(new CompetitionDetail { Athlete = bastien, Club = "ASPTT STRASBOURG" });
+        this.database.Seed(competition, melanie, TestDatabase.Athlete(3, "Anne ABEL"));
+
+        using var context = this.database.CreateReadContext();
+        var handler = new GetAllAthletesQueryHandler(context);
+        async Task<IEnumerable<string>> Search(string keywords) =>
+            (await handler.Handle(new GetAllAthletesQuery { Page = 1, PageSize = 10, Keywords = keywords }, default))
+                .Results.Select(x => x.FullName);
+
+        Assert.Equal(["Bastien BONNAMANT", "Melanie BONNAMANT"], await Search("bonnamant"));
+        Assert.Equal(["Bastien BONNAMANT"], await Search("BONNAMANT bastien"));
+        Assert.Equal(["Melanie BONNAMANT"], await Search("124208"));
+        Assert.Empty(await Search("50%"));
+
+        var page = await handler.Handle(new GetAllAthletesQuery { Page = 1, PageSize = 10, Keywords = "bastien" }, default);
+        Assert.Equal("ASPTT STRASBOURG", Assert.Single(page.Results).CurrentClub);
+    }
 }

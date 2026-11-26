@@ -26,13 +26,21 @@ the Fédération Française d'Haltérophilie, and is served by the Halterodata A
 
 The site offers:
 
-- **Home page**: a search bar, the latest competition in progress, featured
-  athletes, and a paginated list of about 10,000 competitions.
-- **Athlete page**: best and latest performances (snatch, clean & jerk, total,
-  IWF points), club, category, and the athlete's competition history.
+- **Home page**: the latest competition in progress and a paginated list of
+  about 10,000 competitions.
+- **Search**: one search bar for athletes (by name in any order, or licence),
+  clubs and competitions, with results in tabs.
+- **Athlete page**: age, sex, category and club; the season's bests against
+  personal records; a progression chart per season; success rates per lift
+  and per attempt; every result with its attempts and rank.
 - **Competition page**: detailed results by category and session, ranked by
   total with a podium, each of the three snatch and clean & jerk attempts
   marked as made or missed, and filters by category, athlete, club or licence.
+- **Club pages**: a searchable list of clubs; for each club, its athletes
+  ranked by IWF points over a season, filterable by sex, and its competitions.
+- **Rankings**: figures about the whole database, the best lifters of each
+  weight class (by total, IWF points, snatch or clean & jerk), competitions
+  per season and the best clubs.
 
 ## Repository layout
 

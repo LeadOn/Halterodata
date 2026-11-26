@@ -15,7 +15,10 @@ using Microsoft.EntityFrameworkCore;
 /// </summary>
 public static class CompetitionQueryExtensions
 {
-    private const string LikeEscapeCharacter = "\\";
+    /// <summary>
+    /// Escape character of the <c>LIKE</c> patterns built by <see cref="ContainsPattern"/>.
+    /// </summary>
+    internal const string LikeEscapeCharacter = "\\";
 
     /// <summary>
     /// Gets the projection of a competition into its list DTO.
@@ -82,7 +85,7 @@ public static class CompetitionQueryExtensions
             return query;
         }
 
-        var pattern = $"%{EscapeLikePattern(keywords.Trim().ToLowerInvariant())}%";
+        var pattern = ContainsPattern(keywords);
         return query.Where(x =>
             EF.Functions.Like(x.Name.ToLower(), pattern, LikeEscapeCharacter)
             || EF.Functions.Like(x.League.ToLower(), pattern, LikeEscapeCharacter));
@@ -128,6 +131,17 @@ public static class CompetitionQueryExtensions
             .ToListAsync(cancellationToken);
 
         return new CompetitionDetailedDto(competition, details);
+    }
+
+    /// <summary>
+    /// Builds a lowercase <c>LIKE</c> pattern matching the keywords anywhere, <c>%</c>, <c>_</c> and <c>\</c> typed
+    /// by the user matched literally. Use it with <see cref="LikeEscapeCharacter"/> on a lowercased column.
+    /// </summary>
+    /// <param name="keywords">The keywords.</param>
+    /// <returns>The pattern.</returns>
+    internal static string ContainsPattern(string keywords)
+    {
+        return $"%{EscapeLikePattern(keywords.Trim().ToLowerInvariant())}%";
     }
 
     private static string EscapeLikePattern(string value)

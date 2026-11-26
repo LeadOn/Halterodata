@@ -2,8 +2,8 @@ import {mountSuspended} from "@nuxt/test-utils/runtime";
 import {flushPromises} from "@vue/test-utils";
 import {defineComponent, h} from "vue";
 import {beforeEach, describe, expect, it, vi} from "vitest";
-import {useCompetitionSearch} from "~/composables/useCompetitionSearch";
-import type {CompetitionSearchParams} from "~/lib/api/competitionApi";
+import {usePaginatedSearch} from "~/composables/usePaginatedSearch";
+import type {SearchParams} from "~/lib/api/config";
 import type {CompetitionDto} from "~/lib/types/Competition";
 import type {PaginatedResult} from "~/lib/types/PaginatedResult";
 
@@ -23,11 +23,9 @@ function buildCompetition(id: number): CompetitionDto {
 
 /** Enregistre les paramètres reçus pour vérifier ce qui part vers l'API. */
 function createFetcher(total = 95) {
-  const calls: CompetitionSearchParams[] = [];
+  const calls: SearchParams[] = [];
   const fetcher = vi.fn(
-    async (
-      params: CompetitionSearchParams,
-    ): Promise<PaginatedResult<CompetitionDto>> => {
+    async (params: SearchParams): Promise<PaginatedResult<CompetitionDto>> => {
       calls.push({...params});
       return {
         page: params.page ?? 1,
@@ -43,11 +41,11 @@ function createFetcher(total = 95) {
 /** Monte le composable dans un composant hôte minimal. */
 async function mountComposable(total = 95) {
   const {fetcher, calls} = createFetcher(total);
-  let api: Awaited<ReturnType<typeof useCompetitionSearch>> | undefined;
+  let api: Awaited<ReturnType<typeof usePaginatedSearch>> | undefined;
 
   const host = defineComponent({
     async setup() {
-      api = await useCompetitionSearch({
+      api = await usePaginatedSearch({
         key: `test-${Math.random()}`,
         fetcher,
       });
@@ -62,7 +60,7 @@ async function mountComposable(total = 95) {
   return {api, fetcher, calls};
 }
 
-describe("useCompetitionSearch", () => {
+describe("usePaginatedSearch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -71,7 +69,7 @@ describe("useCompetitionSearch", () => {
     const {api, calls} = await mountComposable();
 
     expect(calls[0]).toMatchObject({page: 1, size: 20});
-    expect(api.competitions.value).toHaveLength(2);
+    expect(api.items.value).toHaveLength(2);
     expect(api.totalItems.value).toBe(95);
   });
 

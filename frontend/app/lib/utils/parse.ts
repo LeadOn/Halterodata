@@ -79,6 +79,15 @@ export function optionalString(value: unknown, path: string): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
+/** Chaîne non vide, obligatoire. */
+export function requireString(value: unknown, path: string): string {
+  const parsed = optionalString(value, path);
+  if (parsed === null) {
+    throw new ApiContractError(path, "chaîne non vide attendue");
+  }
+  return parsed;
+}
+
 /**
  * Date ISO renvoyée par l'API, ou `null`.
  *

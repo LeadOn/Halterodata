@@ -6,14 +6,31 @@
  * fonctions sont alignées sur les réponses réellement observées.
  */
 import type {AthleteDto} from "../types/AthleteDto";
+import type {AthleteResultDto} from "../types/AthleteResult";
+import type {
+  ClubAthleteDto,
+  ClubCompetitionDto,
+  ClubDto,
+  ClubSummaryDto,
+} from "../types/Club";
 import type {
   CompetitionDetailedDto,
   CompetitionDto,
 } from "../types/Competition";
 import type {CompetitionDetail} from "../types/CompetitionDetail";
 import type {PaginatedResult} from "../types/PaginatedResult";
+import type {
+  RankingCategoryDto,
+  RankingDto,
+  RankingRowDto,
+  RankingSort,
+} from "../types/Ranking";
+import type {SeasonDto} from "../types/Season";
+import type {SiteStatsDto} from "../types/SiteStats";
 import type {StatRecapDto} from "../types/StatRecapDto";
+import type {SuccessCountDto} from "../types/SuccessCount";
 import {
+  ApiContractError,
   optionalApiDate,
   optionalNumber,
   optionalString,
@@ -21,7 +38,9 @@ import {
   requireBoolean,
   requireNumber,
   requireRecord,
+  requireString,
 } from "./parse";
+import {RANKING_SORTS} from "./ranking";
 
 export function parseStatRecap(value: unknown, path: string): StatRecapDto {
   const raw = requireRecord(value, path);
@@ -54,6 +73,7 @@ export function parseAthlete(value: unknown, path = "athlete"): AthleteDto {
     birthYear: optionalNumber(raw.birthYear, `${path}.birthYear`),
     countryCode: optionalString(raw.countryCode, `${path}.countryCode`),
     currentClub: optionalString(raw.currentClub, `${path}.currentClub`),
+    sex: optionalString(raw.sex, `${path}.sex`),
     lastStats: parseOptionalStatRecap(raw.lastStats, `${path}.lastStats`),
     bestStats: parseOptionalStatRecap(raw.bestStats, `${path}.bestStats`),
   };
@@ -133,6 +153,228 @@ export function parsePaginatedResult<T>(
     total: requireNumber(raw.total, `${path}.total`),
     results: requireArray(raw.results, `${path}.results`).map((item, index) =>
       parseItem(item, `${path}.results[${index}]`),
+    ),
+  };
+}
+
+/** Tableau dont chaque élément passe par `parseItem`. */
+function parseList<T>(
+  value: unknown,
+  parseItem: (item: unknown, path: string) => T,
+  path: string,
+): T[] {
+  return requireArray(value, path).map((item, index) =>
+    parseItem(item, `${path}[${index}]`),
+  );
+}
+
+export function parseSeason(value: unknown, path: string): SeasonDto {
+  const raw = requireRecord(value, path);
+  return {
+    id: requireNumber(raw.id, `${path}.id`),
+    name: requireString(raw.name, `${path}.name`),
+  };
+}
+
+function parseOptionalSeason(value: unknown, path: string): SeasonDto | null {
+  return value === null || value === undefined
+    ? null
+    : parseSeason(value, path);
+}
+
+export function parseSuccessCount(
+  value: unknown,
+  path: string,
+): SuccessCountDto {
+  const raw = requireRecord(value, path);
+  return {
+    snatchMade: requireNumber(raw.snatchMade, `${path}.snatchMade`),
+    snatchAttempted: requireNumber(
+      raw.snatchAttempted,
+      `${path}.snatchAttempted`,
+    ),
+    cjMade: requireNumber(raw.cjMade, `${path}.cjMade`),
+    cjAttempted: requireNumber(raw.cjAttempted, `${path}.cjAttempted`),
+  };
+}
+
+export function parseAthleteResult(
+  value: unknown,
+  path: string,
+): AthleteResultDto {
+  const raw = requireRecord(value, path);
+  const num = (key: string) => optionalNumber(raw[key], `${path}.${key}`);
+  return {
+    competitionId: requireNumber(raw.competitionId, `${path}.competitionId`),
+    competitionName: optionalString(
+      raw.competitionName,
+      `${path}.competitionName`,
+    ),
+    league: optionalString(raw.league, `${path}.league`),
+    date: optionalApiDate(raw.date, `${path}.date`),
+    season: parseOptionalSeason(raw.season, `${path}.season`),
+    club: optionalString(raw.club, `${path}.club`),
+    category: optionalString(raw.category, `${path}.category`),
+    serie: optionalString(raw.serie, `${path}.serie`),
+    bodyWeight: num("bodyWeight"),
+    snatch1: num("snatch1"),
+    snatch2: num("snatch2"),
+    snatch3: num("snatch3"),
+    bestSnatch: num("bestSnatch"),
+    cj1: num("cj1"),
+    cj2: num("cj2"),
+    cj3: num("cj3"),
+    bestCj: num("bestCj"),
+    total: num("total"),
+    iwf: num("iwf"),
+    rank: num("rank"),
+  };
+}
+
+export function parseAthleteResults(
+  value: unknown,
+  path = "results",
+): AthleteResultDto[] {
+  return parseList(value, parseAthleteResult, path);
+}
+
+export function parseClubSummary(value: unknown, path: string): ClubSummaryDto {
+  const raw = requireRecord(value, path);
+  return {
+    name: requireString(raw.name, `${path}.name`),
+    athletes: requireNumber(raw.athletes, `${path}.athletes`),
+    results: requireNumber(raw.results, `${path}.results`),
+  };
+}
+
+function parseClubAthlete(value: unknown, path: string): ClubAthleteDto {
+  const raw = requireRecord(value, path);
+  return {
+    athlete: parseAthlete(raw.athlete, `${path}.athlete`),
+    sex: optionalString(raw.sex, `${path}.sex`),
+    category: optionalString(raw.category, `${path}.category`),
+    bestSnatch: optionalNumber(raw.bestSnatch, `${path}.bestSnatch`),
+    bestCj: optionalNumber(raw.bestCj, `${path}.bestCj`),
+    bestTotal: optionalNumber(raw.bestTotal, `${path}.bestTotal`),
+    bestIwf: optionalNumber(raw.bestIwf, `${path}.bestIwf`),
+    competitions: requireNumber(raw.competitions, `${path}.competitions`),
+    success: parseSuccessCount(raw.success, `${path}.success`),
+  };
+}
+
+function parseClubCompetition(
+  value: unknown,
+  path: string,
+): ClubCompetitionDto {
+  const raw = requireRecord(value, path);
+  return {
+    id: requireNumber(raw.id, `${path}.id`),
+    name: optionalString(raw.name, `${path}.name`),
+    date: optionalApiDate(raw.date, `${path}.date`),
+    athletes: requireNumber(raw.athletes, `${path}.athletes`),
+  };
+}
+
+export function parseClub(value: unknown, path = "club"): ClubDto {
+  const raw = requireRecord(value, path);
+  return {
+    name: requireString(raw.name, `${path}.name`),
+    season: parseOptionalSeason(raw.season, `${path}.season`),
+    seasons: parseList(raw.seasons, parseSeason, `${path}.seasons`),
+    athletes: parseList(raw.athletes, parseClubAthlete, `${path}.athletes`),
+    competitions: parseList(
+      raw.competitions,
+      parseClubCompetition,
+      `${path}.competitions`,
+    ),
+  };
+}
+
+function parseRankingSortField(value: unknown, path: string): RankingSort {
+  const raw = requireString(value, path);
+  const sort = RANKING_SORTS.find((candidate) => candidate.value === raw);
+  if (!sort) {
+    throw new ApiContractError(path, `tri inconnu « ${raw} »`);
+  }
+  return sort.value;
+}
+
+function parseRankingRow(value: unknown, path: string): RankingRowDto {
+  const raw = requireRecord(value, path);
+  return {
+    rank: requireNumber(raw.rank, `${path}.rank`),
+    athlete: parseAthlete(raw.athlete, `${path}.athlete`),
+    club: optionalString(raw.club, `${path}.club`),
+    value: requireNumber(raw.value, `${path}.value`),
+    competitionId: requireNumber(raw.competitionId, `${path}.competitionId`),
+  };
+}
+
+function parseRankingCategory(
+  value: unknown,
+  path: string,
+): RankingCategoryDto {
+  const raw = requireRecord(value, path);
+  return {
+    weight: requireString(raw.weight, `${path}.weight`),
+    count: requireNumber(raw.count, `${path}.count`),
+    rows: parseList(raw.rows, parseRankingRow, `${path}.rows`),
+  };
+}
+
+export function parseRanking(value: unknown, path = "ranking"): RankingDto {
+  const raw = requireRecord(value, path);
+  return {
+    season: parseOptionalSeason(raw.season, `${path}.season`),
+    seasons: parseList(raw.seasons, parseSeason, `${path}.seasons`),
+    sex: requireString(raw.sex, `${path}.sex`),
+    ageGroup: requireString(raw.ageGroup, `${path}.ageGroup`),
+    sortBy: parseRankingSortField(raw.sortBy, `${path}.sortBy`),
+    categories: parseList(
+      raw.categories,
+      parseRankingCategory,
+      `${path}.categories`,
+    ),
+  };
+}
+
+export function parseSiteStats(value: unknown, path = "stats"): SiteStatsDto {
+  const raw = requireRecord(value, path);
+  return {
+    competitions: requireNumber(raw.competitions, `${path}.competitions`),
+    athletes: requireNumber(raw.athletes, `${path}.athletes`),
+    clubs: requireNumber(raw.clubs, `${path}.clubs`),
+    results: requireNumber(raw.results, `${path}.results`),
+    season: parseOptionalSeason(raw.season, `${path}.season`),
+    competitionsPerSeason: parseList(
+      raw.competitionsPerSeason,
+      (item, itemPath) => {
+        const entry = requireRecord(item, itemPath);
+        return {
+          season: parseSeason(entry.season, `${itemPath}.season`),
+          competitions: requireNumber(
+            entry.competitions,
+            `${itemPath}.competitions`,
+          ),
+        };
+      },
+      `${path}.competitionsPerSeason`,
+    ),
+    seasonSuccess: parseSuccessCount(
+      raw.seasonSuccess,
+      `${path}.seasonSuccess`,
+    ),
+    topClubs: parseList(
+      raw.topClubs,
+      (item, itemPath) => {
+        const entry = requireRecord(item, itemPath);
+        return {
+          name: requireString(entry.name, `${itemPath}.name`),
+          score: requireNumber(entry.score, `${itemPath}.score`),
+          athletes: requireNumber(entry.athletes, `${itemPath}.athletes`),
+        };
+      },
+      `${path}.topClubs`,
     ),
   };
 }

@@ -1,5 +1,9 @@
 import {describe, expect, it} from "vitest";
-import {getEndIndex, getVisiblePages} from "~/lib/utils/pagination";
+import {
+  getEndIndex,
+  getTotalPages,
+  getVisiblePages,
+} from "~/lib/utils/pagination";
 
 describe("getVisiblePages", () => {
   it("liste toutes les pages sans élision en deçà de 8 pages", () => {
@@ -67,5 +71,13 @@ describe("getEndIndex", () => {
 
   it("rend 0 quand il n'y a aucun élément", () => {
     expect(getEndIndex(1, 20, 0)).toBe(0);
+  });
+});
+
+describe("getTotalPages", () => {
+  it("arrondit au-dessus et vaut 0 sans élément", () => {
+    expect(getTotalPages(41, 20)).toBe(3);
+    expect(getTotalPages(0, 20)).toBe(0);
+    expect(getTotalPages(10, 0)).toBe(0);
   });
 });

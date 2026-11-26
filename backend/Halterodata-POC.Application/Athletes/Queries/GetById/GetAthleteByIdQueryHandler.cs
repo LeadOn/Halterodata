@@ -4,6 +4,7 @@
 
 namespace Halterodata_POC.Application.Athletes.Queries.GetById;
 
+using Halterodata_POC.Application.Results;
 using Halterodata_POC.Common.DTOs;
 using Halterodata_POC.Common.Interfaces;
 using MediatR;
@@ -45,6 +46,13 @@ public sealed class GetAthleteByIdQueryHandler : IRequestHandler<GetAthleteByIdQ
 
         var results = this.context.CompetitionDetails.Where(x => x.AthleteId == request.Id);
 
+        var categories = await results
+            .Where(x => x.Category != null)
+            .OrderByDescending(x => x.Competition.Date)
+            .ThenByDescending(x => x.Id)
+            .Select(x => x.Category)
+            .ToListAsync(cancellationToken);
+
         var currentClub = await results
             .OrderByDescending(x => x.Competition.Date)
             .ThenByDescending(x => x.Id)
@@ -84,6 +92,7 @@ public sealed class GetAthleteByIdQueryHandler : IRequestHandler<GetAthleteByIdQ
         return new AthleteDto(athlete)
         {
             CurrentClub = currentClub,
+            Sex = ResultQueries.ReadSex(categories),
             LastStats = lastStats ?? new StatRecapDto(),
             BestStats = bestStats ?? new StatRecapDto(),
         };

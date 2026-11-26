@@ -7,11 +7,15 @@ export interface AthleteDto {
   id: number;
   licenceId: number;
   fullName: string | null;
-  /** `null` si absente ou si l'API renvoie la date sentinelle `0001-01-01`. */
-  /** Année de naissance : Scoresheet ne donne que l'année. */
+  /** Année de naissance : Scoresheet ne donne que l'année dans les résultats. */
   birthYear: number | null;
   countryCode: string | null;
   currentClub: string | null;
+  /**
+   * Sexe lu dans la catégorie de ses résultats (« SEN M 85 ») : `M`, `F`, ou
+   * `null` si aucune catégorie ne le dit (et pour un athlète imbriqué).
+   */
+  sex: string | null;
   lastStats: StatRecapDto | null;
   bestStats: StatRecapDto | null;
 }

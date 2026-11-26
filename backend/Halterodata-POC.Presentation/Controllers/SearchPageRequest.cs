@@ -18,7 +18,8 @@ public sealed class SearchPageRequest : PageRequest
     public const int MaxKeywordsLength = 100;
 
     /// <summary>
-    /// Gets or sets the keywords searched in the name and the league of the competitions.
+    /// Gets or sets the keywords: searched in the name and league of competitions, the name of clubs, or the name
+    /// and licence of athletes, depending on the list.
     /// </summary>
     [FromQuery(Name = "keywords")]
     [StringLength(MaxKeywordsLength)]

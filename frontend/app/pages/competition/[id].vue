@@ -10,26 +10,11 @@
       <UiCard :padded="false" class="overflow-hidden">
         <div
           class="border-line flex flex-col gap-4 border-b p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
-          <div
+          <UiPillGroup
             v-if="groupNames.length > 1"
-            role="group"
-            aria-label="Filtrer par catégorie"
-            class="flex flex-wrap gap-1.5">
-            <button
-              v-for="pill in groupPills"
-              :key="pill.label"
-              type="button"
-              :aria-pressed="pill.active"
-              :class="[
-                'h-10 cursor-pointer rounded-full px-4 text-sm font-semibold transition-colors duration-150',
-                pill.active
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-sunken text-fg-strong hover:bg-line',
-              ]"
-              @click="selectGroup(pill.value)">
-              {{ pill.label }}
-            </button>
-          </div>
+            v-model="selectedGroup"
+            label="Filtrer par catégorie"
+            :options="groupPills" />
           <UiSearchInput
             v-model="searchTerm"
             label="Athlète, club, licence"
@@ -160,12 +145,8 @@ const groupNames = computed(() => [
 const selectedGroup = ref<string | null>(null);
 
 const groupPills = computed(() => [
-  {label: "Toutes", value: null, active: selectedGroup.value === null},
-  ...groupNames.value.map((group) => ({
-    label: group,
-    value: group,
-    active: selectedGroup.value === group,
-  })),
+  {label: "Toutes", value: null},
+  ...groupNames.value.map((group) => ({label: group, value: group})),
 ]);
 
 /** Résultats filtrés par catégorie et par la recherche (filtrage local). */
@@ -211,10 +192,6 @@ watch([totalPages, competitionId], () => {
 watch([searchTerm, selectedGroup], () => {
   currentPage.value = 1;
 });
-
-function selectGroup(group: string | null): void {
-  selectedGroup.value = group;
-}
 
 /** Le filtrage est réactif ; ce handler ne fait que revenir en première page. */
 function applySearch(): void {

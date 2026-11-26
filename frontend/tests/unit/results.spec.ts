@@ -35,6 +35,7 @@ function buildDetail(
       birthYear: null,
       countryCode: "FR",
       currentClub: null,
+      sex: null,
       lastStats: null,
       bestStats: null,
     },

@@ -27,6 +27,12 @@ public sealed record AthleteDto : AthleteSummaryDto
     public string? CurrentClub { get; init; }
 
     /// <summary>
+    /// Gets the sex read from the categories of the results (<c>SEN M 85</c>), <c>M</c> or <c>F</c>, or <c>null</c>
+    /// when no category says it.
+    /// </summary>
+    public string? Sex { get; init; }
+
+    /// <summary>
     /// Gets the most recent weighed-in performance. Every field is <c>null</c> without any result.
     /// </summary>
     public StatRecapDto LastStats { get; init; } = new();

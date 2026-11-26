@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {getAttemptClass, getAttemptDisplay} from "~/lib/utils/competition";
 import {PLACEHOLDER, formatKg, formatScore} from "~/lib/utils/format";
-import {getMedal} from "~/lib/utils/results";
-import type {Medal, RankedDetail} from "~/lib/utils/results";
+import type {RankedDetail} from "~/lib/utils/results";
+import {getClubLink} from "~/lib/utils/club";
 
 defineProps<{groupedDetails: [string, RankedDetail[]][]}>();
 
@@ -14,17 +14,6 @@ function trackById(index: number, item: RankedDetail): number {
 function getAthleteLink(entry: RankedDetail): string | undefined {
   const id = entry.detail.athlete?.id;
   return id ? `/athlete/${id}` : undefined;
-}
-
-const MEDAL_CLASSES: Record<Medal, string> = {
-  gold: "bg-medal-gold",
-  silver: "bg-medal-silver",
-  bronze: "bg-medal-bronze",
-};
-
-function getMedalClass(rank: number | null): string | undefined {
-  const medal = getMedal(rank);
-  return medal ? MEDAL_CLASSES[medal] : undefined;
 }
 
 const LIFTS = [
@@ -98,19 +87,7 @@ const STICKY_CELL =
           :key="trackById(index, entry)"
           class="group border-line hover:bg-sunken border-b transition-colors duration-150">
           <td class="py-2.5 pr-2.5 pl-5 text-center">
-            <span
-              v-if="getMedalClass(entry.rank)"
-              :class="[
-                'font-condensed text-navy inline-flex size-7 items-center justify-center rounded-full text-base font-bold',
-                getMedalClass(entry.rank),
-              ]">
-              {{ entry.rank }}
-            </span>
-            <span
-              v-else
-              class="font-condensed text-fg-muted text-base font-bold tabular-nums">
-              {{ entry.rank ?? PLACEHOLDER }}
-            </span>
+            <UiRankBadge :rank="entry.rank" />
           </td>
           <th
             scope="row"
@@ -136,7 +113,13 @@ const STICKY_CELL =
             </span>
           </th>
           <td class="text-fg-muted px-2.5 py-2.5 text-[0.8125rem] uppercase">
-            {{ entry.detail.club || PLACEHOLDER }}
+            <NuxtLink
+              v-if="entry.detail.club"
+              :to="getClubLink(entry.detail.club)"
+              class="hover:text-link underline-offset-4 hover:underline">
+              {{ entry.detail.club }}
+            </NuxtLink>
+            <template v-else>{{ PLACEHOLDER }}</template>
           </td>
           <td
             class="font-condensed px-2.5 py-2.5 text-right text-base font-medium whitespace-nowrap tabular-nums">

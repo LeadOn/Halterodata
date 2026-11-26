@@ -10,14 +10,14 @@
           </h1>
           <p class="text-on-navy-muted mt-5 max-w-xl text-lg leading-relaxed">
             Toutes les compétitions, tous les essais, toutes les barres.
-            Cherchez une compétition ou une ligue.
+            Cherchez un athlète, un club ou une compétition.
           </p>
-          <div id="recherche" class="mt-8 max-w-2xl scroll-mt-6">
+          <div class="mt-8 max-w-2xl">
             <UiSearchInput
-              v-model="searchTerms"
-              label="Rechercher une compétition, une ligue"
-              @submit="search()"
-              @clear="clearSearch()" />
+              v-model="searchInput"
+              label="Athlète, licence, club, compétition"
+              @submit="goToSearch()"
+              @clear="searchInput = ''" />
           </div>
         </div>
         <CompetitionFeatured
@@ -41,23 +41,6 @@
     </UiPageHero>
 
     <div class="page-container py-14 sm:py-20">
-      <section class="mb-16 sm:mb-20">
-        <UiSectionHeader title="À la" accent="une" />
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <template v-if="isLoadingPinnedAthletes">
-            <AthleteCardSkeleton
-              v-for="skeleton in pinnedAthletesSkeletons"
-              :key="`pinned-athlete-skeleton-${skeleton}`" />
-          </template>
-          <template v-else>
-            <AthleteCard
-              v-for="athlete in pinnedAthletes"
-              :key="athlete.id"
-              :athlete="athlete" />
-          </template>
-        </div>
-      </section>
-
       <section id="competitions" class="scroll-mt-6">
         <UiSectionHeader
           title="Les dernières"
@@ -87,12 +70,10 @@
 </template>
 
 <script setup lang="ts">
-import {getAthleteById} from "~/lib/api/athleteApi";
 import {getCompetitions} from "~/lib/api/competitionApi";
 import {isInProgress} from "~/lib/utils/competition";
 import {PLACEHOLDER, formatInteger} from "~/lib/utils/format";
 
-/** Athlètes mis en avant : définis dans `app.config.ts`, pas ici. */
 useSeoMeta({
   title: "Statistiques d'haltérophilie française",
   description:
@@ -102,44 +83,31 @@ useSeoMeta({
     "Résultats des compétitions et performances des athlètes de la Fédération Française d'haltérophilie.",
 });
 
-const {pinnedAthletes: pinnedAthleteConfig} = useAppConfig();
-
-const {data: pinnedAthletes, status: pinnedStatus} = await useAsyncData(
-  "pinned-athletes",
-  async () => {
-    const results = await Promise.allSettled(
-      pinnedAthleteConfig.map((pinned) => getAthleteById(pinned.id)),
-    );
-    // Un athlète épinglé indisponible ne doit pas vider toute la section.
-    return results
-      .filter((result) => result.status === "fulfilled")
-      .map((result) => result.value);
-  },
-);
-
-const isLoadingPinnedAthletes = computed(
-  () => pinnedStatus.value === "pending",
-);
-const pinnedAthletesSkeletons = pinnedAthleteConfig.length;
-
 const {
-  competitions,
+  items: competitions,
   totalItems,
   totalPages,
   currentPage,
   pageSize,
-  searchTerm: searchTerms,
   loading,
   error: competitionsError,
-  search,
-  clearSearch,
   setPageSize,
   changePage,
   refresh: refreshCompetitions,
-} = await useCompetitionSearch({
+} = await usePaginatedSearch({
   key: "competitions",
   fetcher: getCompetitions,
 });
+
+useUncachedOnFailure(() => Boolean(competitionsError.value));
+
+/** La recherche de l'accueil ouvre la page de recherche, tous types confondus. */
+const searchInput = ref("");
+
+function goToSearch(): void {
+  const q = searchInput.value.trim();
+  if (q) void navigateTo({path: "/recherche", query: {q}});
+}
 
 /**
  * Compétition en cours mise en avant dans le bandeau, prise parmi les plus

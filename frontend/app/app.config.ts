@@ -5,15 +5,19 @@
  * doit être codée en dur dans un composant.
  */
 export default defineAppConfig({
-  /** Athlètes mis en avant sur la page d'accueil, dans l'ordre d'affichage. */
-  pinnedAthletes: [
-    {id: 4210, photo: "/img/athletes/gregoire-aubertin.jpg"},
-    {id: 1, photo: "/img/athletes/bastien-bonnamant.png"},
-  ] as PinnedAthlete[],
+  /**
+   * Photos d'illustration de la fiche athlète. Repérées par la licence, stable
+   * d'une base à l'autre, et non par l'identifiant de la base, qui changerait
+   * de personne après un réimport.
+   */
+  athletePhotos: [
+    {licenceId: 484251, photo: "/img/athletes/gregoire-aubertin.jpg"},
+    {licenceId: 137264, photo: "/img/athletes/bastien-bonnamant.png"},
+  ] as AthletePhoto[],
 });
 
-export interface PinnedAthlete {
-  id: number;
+export interface AthletePhoto {
+  licenceId: number;
   /** Chemin public de la photo d'illustration. */
   photo: string;
 }

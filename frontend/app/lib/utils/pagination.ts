@@ -49,3 +49,8 @@ export function getEndIndex(
 ): number {
   return Math.min(currentPage * pageSize, totalItems);
 }
+
+/** Nombre de pages d'une liste ; 0 sans élément ou sans taille de page. */
+export function getTotalPages(totalItems: number, perPage: number): number {
+  return perPage > 0 ? Math.ceil(totalItems / perPage) : 0;
+}

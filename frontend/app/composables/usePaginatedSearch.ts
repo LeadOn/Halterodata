@@ -1,22 +1,20 @@
 import type {ComputedRef, Ref, WatchSource} from "vue";
-import type {CompetitionSearchParams} from "~/lib/api/competitionApi";
-import type {CompetitionDto} from "~/lib/types/Competition";
+import type {SearchParams} from "~/lib/api/config";
 import type {PaginatedResult} from "~/lib/types/PaginatedResult";
+import {getTotalPages} from "~/lib/utils/pagination";
 
-export interface UseCompetitionSearchOptions {
+export interface UsePaginatedSearchOptions<T> {
   /** Clé `useAsyncData`. Fonction si elle dépend d'une source réactive. */
   key: string | (() => string);
-  /** Appel API à exécuter. Provient toujours de `lib/api/competitionApi`. */
-  fetcher: (
-    params: CompetitionSearchParams,
-  ) => Promise<PaginatedResult<CompetitionDto>>;
+  /** Appel API à exécuter, toujours une fonction de `lib/api/`. */
+  fetcher: (params: SearchParams) => Promise<PaginatedResult<T>>;
   /** Sources réactives supplémentaires déclenchant un rechargement. */
   watchSources?: WatchSource[];
   pageSize?: number;
 }
 
-export interface UseCompetitionSearch {
-  competitions: ComputedRef<CompetitionDto[]>;
+export interface UsePaginatedSearch<T> {
+  items: ComputedRef<T[]>;
   totalItems: ComputedRef<number>;
   totalPages: ComputedRef<number>;
   currentPage: Ref<number>;
@@ -34,14 +32,13 @@ export interface UseCompetitionSearch {
 }
 
 /**
- * Recherche paginée de compétitions.
+ * Recherche paginée sur une liste de l'API (compétitions, clubs).
  *
- * Mutualise la pagination, la recherche et le chargement SSR entre la page
- * d'accueil et la page athlète.
+ * Mutualise la pagination, la recherche et le chargement SSR.
  */
-export async function useCompetitionSearch(
-  options: UseCompetitionSearchOptions,
-): Promise<UseCompetitionSearch> {
+export async function usePaginatedSearch<T>(
+  options: UsePaginatedSearchOptions<T>,
+): Promise<UsePaginatedSearch<T>> {
   const currentPage = ref(1);
   const pageSize = ref(options.pageSize ?? 20);
   const searchTerm = ref("");
@@ -69,12 +66,14 @@ export async function useCompetitionSearch(
     },
   );
 
-  const competitions = computed(() => data.value?.results ?? []);
+  const items = computed<T[]>(() => data.value?.results ?? []);
   const totalItems = computed(() => data.value?.total ?? 0);
-  const totalPages = computed(() => {
-    const perPage = data.value?.resultsPerPage ?? pageSize.value;
-    return perPage > 0 ? Math.ceil(totalItems.value / perPage) : 0;
-  });
+  const totalPages = computed(() =>
+    getTotalPages(
+      totalItems.value,
+      data.value?.resultsPerPage ?? pageSize.value,
+    ),
+  );
   const loading = computed(() => status.value === "pending");
 
   function search(): void {
@@ -98,7 +97,7 @@ export async function useCompetitionSearch(
   }
 
   return {
-    competitions,
+    items,
     totalItems,
     totalPages,
     currentPage,

@@ -6,6 +6,7 @@ namespace Halterodata_POC.Presentation.Controllers;
 
 using Halterodata_POC.Application.Athletes.Queries.GetAll;
 using Halterodata_POC.Application.Athletes.Queries.GetById;
+using Halterodata_POC.Application.Athletes.Queries.GetResults;
 using Halterodata_POC.Application.Competitions.Queries.GetByAthleteId;
 using Halterodata_POC.Common.DTOs;
 using MediatR;
@@ -34,21 +35,21 @@ public sealed class AthleteController : ControllerBase
     }
 
     /// <summary>
-    /// Returns one page of athletes, sorted by name.
+    /// Returns one page of athletes, sorted by name, optionally filtered by name or licence.
     /// </summary>
-    /// <param name="request">Pagination.</param>
+    /// <param name="request">Pagination and keywords.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The page.</returns>
     [HttpGet]
-    [SwaggerOperation(Summary = "Get athletes, sorted by name.")]
-    [ProducesResponseType<ListResultDto<AthleteSummaryDto>>(StatusCodes.Status200OK)]
+    [SwaggerOperation(Summary = "Get athletes, sorted by name, optionally filtered by name or licence.")]
+    [ProducesResponseType<ListResultDto<AthleteListItemDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<ListResultDto<AthleteSummaryDto>>> GetAll(
-        [FromQuery] PageRequest request,
+    public async Task<ActionResult<ListResultDto<AthleteListItemDto>>> GetAll(
+        [FromQuery] SearchPageRequest request,
         CancellationToken cancellationToken)
     {
         return await this.mediator.Send(
-            new GetAllAthletesQuery { Page = request.Page, PageSize = request.Size },
+            new GetAllAthletesQuery { Page = request.Page, PageSize = request.Size, Keywords = request.Keywords },
             cancellationToken);
     }
 
@@ -95,5 +96,21 @@ public sealed class AthleteController : ControllerBase
             },
             cancellationToken);
         return competitions is null ? this.NotFound() : competitions;
+    }
+
+    /// <summary>
+    /// Returns every result of an athlete, newest first, with the competition, the season and the rank.
+    /// </summary>
+    /// <param name="athleteId">Athlete identifier.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The results.</returns>
+    [HttpGet("{athleteId:int}/result")]
+    [SwaggerOperation(Summary = "Get every result of an athlete, newest first, with attempts, season and rank.")]
+    [ProducesResponseType<IReadOnlyList<AthleteResultDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<AthleteResultDto>>> GetResults(int athleteId, CancellationToken cancellationToken)
+    {
+        var results = await this.mediator.Send(new GetAthleteResultsQuery { AthleteId = athleteId }, cancellationToken);
+        return results is null ? this.NotFound() : this.Ok(results);
     }
 }

@@ -11,6 +11,27 @@ export type ApiQuery = Record<
   string | number | boolean | undefined | null
 >;
 
+/** Pagination et mots-clés d'une liste de l'API. */
+export interface SearchParams {
+  page?: number;
+  size?: number;
+  keywords?: string;
+}
+
+/**
+ * Query string d'une liste paginée. `keywords` n'est transmis que s'il est
+ * renseigné ; l'encodage est délégué à ofetch — une concaténation manuelle
+ * casserait sur `&` et `#`.
+ */
+export function toSearchQuery({
+  page = 1,
+  size = 20,
+  keywords,
+}: SearchParams): ApiQuery {
+  const trimmed = keywords?.trim();
+  return {page, size, ...(trimmed ? {keywords: trimmed} : {})};
+}
+
 export interface ApiRequestOptions {
   /** Paramètres de query string. L'encodage est pris en charge par ofetch. */
   query?: ApiQuery;
