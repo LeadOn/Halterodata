@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/.idea/
+**/.vs/
+**/*.user
+**/.DS_Store
+Halterodata-POC.Tests/
+Dockerfile
+.dockerignore
+*.md

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Halterodata_POC.Domain</RootNamespace>
+    <Title>Halterodata-POC Domain</Title>
+    <Description>Domain entities of Halterodata. No dependency allowed.</Description>
+  </PropertyGroup>
+
+</Project>

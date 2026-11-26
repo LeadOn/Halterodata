@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Halterodata_POC.Common</RootNamespace>
+    <Title>Halterodata-POC Common</Title>
+    <Description>DTOs and interfaces shared between layers.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Halterodata-POC.Domain\Halterodata-POC.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

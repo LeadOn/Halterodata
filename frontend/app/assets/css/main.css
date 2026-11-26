@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+/*
+ * Design system Halterodata — identité « Tricolore »
+ * ===================================================
+ *
+ * Deux couches :
+ *   1. Primitives (`--hd-*`), définies une fois par thème (clair, sombre).
+ *   2. Jetons sémantiques Tailwind (`@theme inline`), seuls utilisés par les
+ *      composants : `bg-surface`, `text-fg-muted`, `bg-navy`…
+ *
+ * Le thème suit la préférence système (`prefers-color-scheme`) : aucun état
+ * côté client, donc compatible avec le cache SSR partagé entre visiteurs.
+ * Tous les couples texte / fond respectent WCAG AA (4,5:1) dans les deux
+ * thèmes ; vérifier le contraste avant de modifier une valeur.
+ *
+ * Rôles des couleurs :
+ *   - `primary` (rouge) : aplat des actions et de l'état « en direct » ;
+ *   - `accent` (rouge assombri) : texte rouge sur fond clair (le rouge des
+ *     aplats n'atteint pas 4,5:1 en texte) ; essais manqués ;
+ *   - `link` (bleu) : liens et survols ;
+ *   - `navy` : bandeaux du haut et du bas, identiques dans les deux thèmes.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --hd-canvas: #f4f7fb;
+  --hd-surface: #ffffff;
+  --hd-sunken: #eaf0f8;
+  --hd-line: #dfe6f0;
+  --hd-line-strong: #c9d4e5;
+
+  --hd-fg: #0b1b33;
+  --hd-fg-strong: #1c3557;
+  --hd-fg-muted: #56627a;
+
+  --hd-primary: #d7263d;
+  --hd-on-primary: #ffffff;
+  --hd-accent: #c41f35;
+  --hd-link: #1d5fd6;
+  --hd-success: #0f7a3a;
+
+  --hd-navy: #0b1b33;
+  --hd-navy-raised: #1c3557;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hd-canvas: #071426;
+    --hd-surface: #0e2140;
+    --hd-sunken: #0a1a33;
+    --hd-line: #1c3557;
+    --hd-line-strong: #2a4670;
+
+    --hd-fg: #f4f7fb;
+    --hd-fg-strong: #f4f7fb;
+    --hd-fg-muted: #9fb0c9;
+
+    --hd-accent: #ff6b78;
+    --hd-link: #7fb2ff;
+    --hd-success: #3ddc84;
+
+    --hd-navy: #050f1f;
+    --hd-navy-raised: #142a4a;
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--hd-canvas);
+  --color-surface: var(--hd-surface);
+  --color-sunken: var(--hd-sunken);
+  --color-line: var(--hd-line);
+  --color-line-strong: var(--hd-line-strong);
+  --color-fg: var(--hd-fg);
+  --color-fg-strong: var(--hd-fg-strong);
+  --color-fg-muted: var(--hd-fg-muted);
+  --color-primary: var(--hd-primary);
+  --color-on-primary: var(--hd-on-primary);
+  --color-accent: var(--hd-accent);
+  --color-link: var(--hd-link);
+  --color-success: var(--hd-success);
+  --color-danger: var(--hd-accent);
+  --color-navy: var(--hd-navy);
+  --color-navy-raised: var(--hd-navy-raised);
+}
+
+@theme {
+  /* Texte posé sur les bandeaux marine (mêmes valeurs dans les deux thèmes). */
+  --color-on-navy: #ffffff;
+  --color-on-navy-muted: #c9d4e5;
+  --color-on-navy-accent: #ff6b78;
+
+  /* Disques du monogramme et bande tricolore. */
+  --color-tricolor-blue: #1d5fd6;
+  --color-tricolor-white: #ffffff;
+  --color-tricolor-red: #d7263d;
+
+  /* Podium : texte marine dessus (≥ 6:1). */
+  --color-medal-gold: #e0b02c;
+  --color-medal-silver: #b8c2d1;
+  --color-medal-bronze: #d08a52;
+
+  --font-sans:
+    "Figtree Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
+  /* Titres : larges, en capitales, graisse 800. */
+  --font-display: "Unbounded Variable", var(--font-sans);
+  /* Chiffres et libellés : condensés, chiffres tabulaires. */
+  --font-condensed: "Barlow Condensed", var(--font-sans);
+}
+
+/* Fond marine à rayures diagonales des bandeaux. */
+@utility bg-stripes {
+  background-color: var(--color-navy);
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgb(255 255 255 / 0.035) 0 2px,
+    transparent 2px 28px
+  );
+}
+
+/* Conteneur de contenu, aligné sur la barre de navigation. */
+@utility page-container {
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  box-sizing: border-box;
+
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+  }
+
+  /* Un seul anneau de focus pour tout le site, visible au clavier seulement. */
+  :focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: color-mix(
+      in oklab,
+      var(--color-primary) 25%,
+      transparent
+    );
+  }
+}
+
+/* Pas de transition globale sur `*` : chaque composant déclare la sienne
+   (`transition-colors`…), toujours entre 150 et 300 ms. */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Halterodata_POC.External</RootNamespace>
+    <Title>Halterodata-POC External</Title>
+    <Description>Clients for third-party sources: Scoresheet.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AngleSharp" Version="1.11.0" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Halterodata-POC.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Halterodata-POC.Common\Halterodata-POC.Common.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Halterodata_POC.Application</RootNamespace>
+    <Title>Halterodata-POC Application</Title>
+    <Description>Business logic of Halterodata, as MediatR queries and handlers.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MediatR" Version="15.0.0" />
+    <!-- Handlers query through EF Core (IApplicationDbContext exposes DbSets): the dependency is explicit. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Halterodata-POC.Common\Halterodata-POC.Common.csproj" />
+    <ProjectReference Include="..\Halterodata-POC.Domain\Halterodata-POC.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
