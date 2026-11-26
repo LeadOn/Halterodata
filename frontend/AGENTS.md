@@ -169,9 +169,10 @@ page ─► useCompetitionSearch (listes paginées de compétitions)
 
 ## Rendu et cache
 
-- Les pages sont servies en SWR depuis un **cache partagé** entre visiteurs
-  (`routeRules` de `nuxt.config.ts` : 5 min pour `/`, 10 min pour un athlète,
-  1 h pour une compétition, 10 min pour les clubs et les classements).
+- En production, les pages sont servies en SWR depuis un **cache partagé**
+  entre visiteurs (`routeRules` du bloc `$production` de `nuxt.config.ts` :
+  5 min pour `/`, 10 min pour un athlète, 1 h pour une compétition, 10 min
+  pour les clubs et les classements).
   Ajuster ces durées plutôt que d'ajouter un cache ailleurs. Le cache est sur
   disque et non en mémoire, à cause du volume de pages crawlables.
 - Rien de ce qui dépend du visiteur ou de l'heure (« il y a 2 h ») ne se rend
@@ -329,10 +330,12 @@ Chacun est facile à réintroduire et difficile à diagnostiquer.
   cache SWR la resservirait à tous pendant toute sa durée (vu en local quand
   le front démarre avant l'API). Chaque page appelle `useUncachedOnFailure`
   après ses chargements : la réponse part en 503, que Nitro ne garde pas.
-- **Le cache SSR survit aux reconstructions** : il est sur disque, dans le
-  dossier temporaire du système, et sert d'abord la version en cache (SWR).
-  En local, après un `npm run build`, une page déjà visitée peut s'afficher
-  avec l'ancien build : ajouter un paramètre (`?v=2`) pour voir la nouvelle.
+- **Le cache de rendu n'existe qu'en production** (`$production` de
+  `nuxt.config.ts`) : en `npm run dev`, chaque requête rend la page à jour.
+  Après un `npm run build`, le build lit un nouveau dossier de cache
+  (`halterodata-cache/<horodatage>` dans le dossier temporaire du système) :
+  une page en cache d'un build précédent pointerait vers des fichiers JS
+  supprimés. Les dossiers des anciens builds ne sont pas nettoyés.
 - **Une classe passée à un composant s'ajoute à celles de sa racine** : `hidden`
   sur `<UiLogo>` perd face à son `inline-flex`. Envelopper le composant pour
   le masquer selon la largeur.

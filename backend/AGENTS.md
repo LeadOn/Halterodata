@@ -238,6 +238,13 @@ complet avec un faux client. **Aucun test n'appelle le vrai Scoresheet.**
 
 ## Pièges
 
+- **Chaque domaine du front doit figurer dans `Cors:AllowedOrigins`.** Sinon
+  le rendu serveur marche (il appelle l'API sans en-tête `Origin`) mais tout
+  appel du navigateur est bloqué : la page s'affiche au rechargement complet
+  et échoue dès qu'on navigue, change d'onglet ou de page. En production, une
+  variable par domaine : `Cors__AllowedOrigins__1=https://autre-domaine`
+  s'ajoute à l'entrée 0 d'`appsettings.json`.
+
 - **`dotnet run` applique le profil de `launchSettings.json`**, dont les
   variables d'environnement passent devant celles du processus. Avec le profil
   `Local`, l'API lit la base de ce profil même si `DB_CONNECTION_STRING` est

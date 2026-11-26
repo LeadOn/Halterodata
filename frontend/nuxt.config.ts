@@ -4,6 +4,9 @@ import {join} from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
+/** Horodatage du build, figé dans le serveur généré : sépare les caches. */
+const BUILD_ID = String(Date.now());
+
 export default defineNuxtConfig({
   app: {
     head: {
@@ -53,24 +56,32 @@ export default defineNuxtConfig({
     // il est joué explicitement via `npm run typecheck`.
     typeCheck: false,
   },
-  // Les résultats d'une compétition terminée ne changent plus : les rendre à
-  // chaque requête est du gaspillage. `swr` sert la version en cache et
-  // revalide en arrière-plan.
-  routeRules: {
-    "/": {swr: 300},
-    "/athlete/**": {swr: 600},
-    "/competition/**": {swr: 3600},
-    "/club/**": {swr: 600},
-    "/clubs": {swr: 600},
-    "/classements": {swr: 600},
-  },
-
-  nitro: {
-    // Cache sur disque plutôt qu'en mémoire : le site expose 10 148 pages
-    // compétition et autorise le crawl (public/robots.txt), ce qui ferait
-    // croître sans borne un cache mémoire. Driver intégré à unstorage.
-    storage: {
-      cache: {driver: "fs", base: join(tmpdir(), "halterodata-cache")},
+  // Cache de rendu en production seulement : en développement, chaque requête
+  // rend la page à jour (code modifié, API redémarrée).
+  $production: {
+    // Les résultats d'une compétition terminée ne changent plus : les rendre à
+    // chaque requête est du gaspillage. `swr` sert la version en cache et
+    // revalide en arrière-plan.
+    routeRules: {
+      "/": {swr: 300},
+      "/athlete/**": {swr: 600},
+      "/competition/**": {swr: 3600},
+      "/club/**": {swr: 600},
+      "/clubs": {swr: 600},
+      "/classements": {swr: 600},
+    },
+    nitro: {
+      // Cache sur disque plutôt qu'en mémoire : le site expose 10 148 pages
+      // compétition et autorise le crawl (public/robots.txt), ce qui ferait
+      // croître sans borne un cache mémoire. Driver intégré à unstorage.
+      // Un dossier par build : une page rendue par un build précédent
+      // pointerait vers des fichiers JS qui n'existent plus.
+      storage: {
+        cache: {
+          driver: "fs",
+          base: join(tmpdir(), "halterodata-cache", BUILD_ID),
+        },
+      },
     },
   },
 
