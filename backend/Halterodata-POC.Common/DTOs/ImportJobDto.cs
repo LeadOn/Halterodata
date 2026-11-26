@@ -15,6 +15,11 @@ public sealed record ImportJobDto
     public required Guid Id { get; init; }
 
     /// <summary>
+    /// Gets what the job does: <c>Import</c> (seasons asked for by hand) or <c>Sync</c> (daily synchronisation).
+    /// </summary>
+    public required string Kind { get; init; }
+
+    /// <summary>
     /// Gets the status: <c>Queued</c>, <c>Running</c>, <c>Succeeded</c> or <c>Failed</c>.
     /// </summary>
     public required string Status { get; init; }

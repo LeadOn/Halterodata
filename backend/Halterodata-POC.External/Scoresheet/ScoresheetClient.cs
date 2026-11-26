@@ -49,6 +49,14 @@ public sealed class ScoresheetClient : IScoresheetClient
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<ScoresheetSeasonRow>> GetSeasonsAsync(CancellationToken cancellationToken)
+    {
+        // The home page is the base address itself.
+        var html = await this.GetPageAsync(string.Empty, cancellationToken);
+        return ScoresheetHtmlParser.ParseSeasons(html);
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<ScoresheetCompetitionRow>> GetCompetitionsAsync(int seasonId, CancellationToken cancellationToken)
     {
         var html = await this.GetPageAsync(seasonId.ToString(System.Globalization.CultureInfo.InvariantCulture), cancellationToken);

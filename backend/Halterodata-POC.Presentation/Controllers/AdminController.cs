@@ -52,6 +52,25 @@ public sealed class AdminController : ControllerBase
     }
 
     /// <summary>
+    /// Queues the synchronisation that otherwise runs every day: discovers the seasons, then imports the
+    /// competitions of the current season, and of any season with a recent open one, from the oldest open one.
+    /// </summary>
+    /// <returns>The queued job, to follow with <see cref="GetImport"/>.</returns>
+    [HttpPost("sync")]
+    [ProducesResponseType<ImportJobDto>(StatusCodes.Status202Accepted)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public ActionResult<ImportJobDto> StartSync()
+    {
+        var job = ImportJob.ForSync(this.clock.GetUtcNow());
+        if (!this.jobs.TryEnqueue(job))
+        {
+            return this.Problem(statusCode: StatusCodes.Status409Conflict, title: "An import is already running.");
+        }
+
+        return this.AcceptedAtAction(nameof(this.GetImport), new { id = job.Id }, job.ToDto());
+    }
+
+    /// <summary>
     /// Returns the status and report of an import.
     /// </summary>
     /// <param name="id">Job identifier.</param>

@@ -5,6 +5,11 @@ namespace Halterodata_POC.Tests;
 /// </summary>
 public static class ScoresheetPages
 {
+    public static string Home(params (int Id, string Name)[] seasons) =>
+        "<html><body><form>"
+        + string.Concat(seasons.Select(x => $"<input type=\"radio\" id=\"season_{x.Id}\" name=\"season\"><label for=\"season_{x.Id}\"> {x.Name}</label>"))
+        + "<label for=\"search\">Recherche</label></form></body></html>";
+
     public static string Season(params string[] rows) => $"""
         <html><body><table><thead><tr><th>Compétition</th></tr></thead><tbody>
         {string.Join("\n", rows)}

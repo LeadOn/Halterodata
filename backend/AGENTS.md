@@ -48,6 +48,9 @@ peut échouer sur des données existantes, puis laisser l'utilisateur lancer
 | `DB_CONNECTION_STRING` | Chaîne PostgreSQL (`Host=…;Port=5432;Database=…;Username=…;Password=…`), **obligatoire** : sans elle, l'API ne démarre pas | aucun                                                       |
 | `Cors:AllowedOrigins`  | Origines autorisées à appeler l'API depuis un navigateur                                                                   | front de prod (`appsettings.json`), `localhost:3000` en dev |
 | `ADMIN_API_KEY`        | Clé des routes `/admin/*`, envoyée dans l'en-tête `X-Api-Key`. Sans elle, ces routes n'existent pas (404)                  | aucune                                                      |
+| `Sync:Enabled`         | Synchronisation quotidienne avec Scoresheet. À n'activer que sur une instance, en production                               | `false`                                                     |
+| `Sync:DailyAt`         | Heure de la synchronisation (`HH:mm`), dans `Sync:TimeZone`                                                                | `04:00`                                                     |
+| `Sync:TimeZone`        | Fuseau de `Sync:DailyAt` (identifiant IANA) ; UTC s'il est inconnu du système                                              | `Europe/Paris`                                              |
 
 Toute clé se surcharge par variable d'environnement (`Cors__AllowedOrigins__0=…`).
 Jamais de secret dans `appsettings*.json` ni `launchSettings.json`.
@@ -201,6 +204,29 @@ curl -H "X-Api-Key: $ADMIN_API_KEY" "http://localhost:5184/admin/import/<id>"
   l'import en cours et efface l'historique. Les données déjà enregistrées
   restent, et relancer l'import met à jour au lieu de dupliquer.
 
+### Synchronisation quotidienne
+
+Avec `Sync:Enabled=true`, `DailySyncService` met chaque jour, à `Sync:DailyAt`,
+une synchronisation dans la file des imports (`SyncCompetitionsCommand`). Elle
+attend 10 minutes et réessaie si un import tourne déjà. On la déclenche aussi
+à la main :
+
+```bash
+curl -X POST -H "X-Api-Key: $ADMIN_API_KEY" "http://localhost:5184/admin/sync"
+```
+
+1. Elle lit les saisons sur l'accueil de Scoresheet (`season_10` → « Saison
+   2026/2027 ») et crée celles qui manquent, nommées sans « Saison ».
+2. Elle lit la saison la plus récente, et toute saison qui a encore une
+   compétition ouverte datée de moins de 30 jours.
+3. Pour chacune, elle part juste avant sa plus ancienne compétition ouverte
+   (`SyncStart`), ou après la plus récente connue s'il n'y en a plus, puis
+   lance l'import de la saison avec ce `after`. Une compétition ouverte depuis
+   plus de 30 jours est ignorée pour ce calcul et signalée dans `warnings` :
+   oubliée ouverte, elle ferait relire toute la saison chaque jour.
+4. Le rapport (`/admin/import/{id}`, `kind: Sync`) compte les saisons créées
+   et note le point de départ de chaque saison dans `steps`.
+
 ## Code
 
 - **StyleCop.Analyzers** est actif sur tous les projets sauf les tests, avec
@@ -284,7 +310,8 @@ complet avec un faux client. **Aucun test n'appelle le vrai Scoresheet.**
   parallèle. Pour tester sur le vrai site, quelques pages suffisent, jamais un
   import complet.
 - **Une seule instance de l'API** : la file des imports et leur état vivent en
-  mémoire. Plusieurs instances pourraient lancer deux imports en même temps.
+  mémoire. Plusieurs instances pourraient lancer deux imports en même temps,
+  et chacune avec `Sync:Enabled` lancerait sa synchronisation.
 - **Ne pas limiter le débit par adresse IP** sans réfléchir au rendu serveur :
   toutes les requêtes SSR du front arrivent de la même adresse.
 - **Rien ne construit le `Dockerfile` automatiquement** : le reconstruire et le
@@ -301,9 +328,10 @@ complet avec un faux client. **Aucun test n'appelle le vrai Scoresheet.**
 - **Pas d'authentification ni de limitation de débit** sur les routes de
   données, publiques et en lecture seule. Seules les routes `/admin/*` écrivent,
   derrière une clé d'API unique, sans rotation ni journal des appels.
-- **Les saisons ne sont pas découvertes** : il faut connaître l'identifiant
-  Scoresheet d'une saison pour l'importer, et la saisir dans `season` pour y
-  rattacher ses compétitions.
+- **La synchronisation ne relit pas une compétition déjà close** : si
+  Scoresheet corrige les résultats d'une compétition close et déjà importée,
+  seul un import à la main (`/admin/import` avec un `after` plus petit) les
+  reprend.
 - **`/health` ne vérifie que le processus**, pas la base : un contrôle SQL
   demanderait un paquet supplémentaire.
 - **Pas d'en-têtes transmis par un proxy** (`X-Forwarded-*`) : à configurer selon

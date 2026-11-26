@@ -172,6 +172,19 @@ public static class ScoresheetValues
     }
 
     /// <summary>
+    /// Reads a season name: <c>Saison 2026/2027</c> becomes <c>2026/2027</c>, as the seasons entered by hand.
+    /// </summary>
+    /// <param name="value">The name as listed by Scoresheet.</param>
+    /// <returns>The name without its prefix.</returns>
+    /// <exception cref="FormatException">When the name is empty.</exception>
+    public static string ParseSeasonName(string value)
+    {
+        var name = ParseText(value, "season name").Trim();
+        const string prefix = "Saison ";
+        return name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? name[prefix.Length..].Trim() : name;
+    }
+
+    /// <summary>
     /// Turns a Scoresheet name (<c>DUPONT Jean</c>) into first names then last names (<c>Jean DUPONT</c>).
     /// Last names are the words written in capitals.
     /// </summary>

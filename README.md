@@ -137,6 +137,11 @@ with a greater Scoresheet identifier (0 reads them all). The import runs in the
 background, one at a time; the second call reports its progress, the pages it
 could not read and the lines it rejected.
 
+With `Sync__Enabled=true`, the API also synchronises every day at 04:00 (Paris
+time, see `Sync:DailyAt`): it discovers new seasons, then imports the current
+season, and any season with a recent open competition, from its oldest open
+competition onward. `POST /admin/sync` runs it at once.
+
 ## Contributing
 
 Conventions live in [`AGENTS.md`](AGENTS.md) files, written in French and read

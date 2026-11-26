@@ -5,6 +5,7 @@
 namespace Halterodata_POC.Presentation;
 
 using Halterodata_POC.Application.Imports.Commands.ImportSeasons;
+using Halterodata_POC.Application.Imports.Commands.SyncCompetitions;
 using MediatR;
 using Microsoft.AspNetCore.OutputCaching;
 
@@ -60,16 +61,23 @@ public sealed class ImportBackgroundService : BackgroundService
     private async Task RunAsync(ImportJob job, CancellationToken stoppingToken)
     {
         job.Start(this.clock.GetUtcNow());
-        this.logger.LogInformation("Import {JobId} started: seasons {Seasons}, after {After}", job.Id, job.Seasons, job.After);
+        this.logger.LogInformation("{Kind} {JobId} started: seasons {Seasons}, after {After}", job.Kind, job.Id, job.Seasons, job.After);
 
         try
         {
             using (var scope = this.scopeFactory.CreateScope())
             {
                 var sender = scope.ServiceProvider.GetRequiredService<ISender>();
-                await sender.Send(
-                    new ImportSeasonsCommand { Seasons = job.Seasons, After = job.After, Report = job.Report },
-                    stoppingToken);
+                if (job.Kind == ImportJobKind.Sync)
+                {
+                    await sender.Send(new SyncCompetitionsCommand { Report = job.Report }, stoppingToken);
+                }
+                else
+                {
+                    await sender.Send(
+                        new ImportSeasonsCommand { Seasons = job.Seasons, After = job.After, Report = job.Report },
+                        stoppingToken);
+                }
             }
 
             job.Succeed(this.clock.GetUtcNow());

@@ -112,30 +112,4 @@ public sealed class ImportSeasonsTests : IDisposable
             .Handle(new ImportSeasonsCommand { Seasons = seasons, After = after, Report = report }, default);
         return report.ToDto();
     }
-
-    /// <summary>Serves the given pages through the real parser; any other page fails as unreachable.</summary>
-    private sealed class FakeScoresheet : IScoresheetClient
-    {
-        private readonly Dictionary<int, string> seasons = [];
-        private readonly Dictionary<int, string> results = [];
-
-        public List<int> ResultsRead { get; } = [];
-
-        public void Season(int id, params string[] rows) => this.seasons[id] = ScoresheetPages.Season(rows);
-
-        public void Results(int competitionId, params string[] rows) => this.results[competitionId] = ScoresheetPages.Results(false, rows);
-
-        public Task<IReadOnlyList<ScoresheetCompetitionRow>> GetCompetitionsAsync(int seasonId, CancellationToken cancellationToken) =>
-            this.seasons.TryGetValue(seasonId, out var html)
-                ? Task.FromResult(ScoresheetHtmlParser.ParseCompetitions(html))
-                : throw new HttpRequestException("no page");
-
-        public Task<IReadOnlyList<ScoresheetResultRow>> GetResultsAsync(int competitionId, bool isTeam, CancellationToken cancellationToken)
-        {
-            this.ResultsRead.Add(competitionId);
-            return this.results.TryGetValue(competitionId, out var html)
-                ? Task.FromResult(ScoresheetHtmlParser.ParseResults(html, isTeam, out _))
-                : throw new HttpRequestException("no page");
-        }
-    }
 }

@@ -82,7 +82,14 @@ public sealed class ImportSeasonsCommandHandler : IRequestHandler<ImportSeasonsC
         }
     }
 
-    private static bool IsSourceFailure(Exception exception, CancellationToken cancellationToken)
+    /// <summary>
+    /// Tells whether an exception means Scoresheet could not be read (network, timeout, unexpected page), as
+    /// opposed to a bug or a cancellation asked for.
+    /// </summary>
+    /// <param name="exception">The exception.</param>
+    /// <param name="cancellationToken">The token of the import.</param>
+    /// <returns><c>true</c> for a source failure, to report and skip.</returns>
+    internal static bool IsSourceFailure(Exception exception, CancellationToken cancellationToken)
     {
         return exception is HttpRequestException or InvalidDataException
             || (exception is TaskCanceledException && !cancellationToken.IsCancellationRequested);

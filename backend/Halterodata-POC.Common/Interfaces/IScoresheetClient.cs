@@ -12,6 +12,15 @@ using Halterodata_POC.Common.DTOs;
 public interface IScoresheetClient
 {
     /// <summary>
+    /// Lists the seasons offered on the Scoresheet home page.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The seasons, as listed.</returns>
+    /// <exception cref="HttpRequestException">When Scoresheet cannot be reached, after retries.</exception>
+    /// <exception cref="InvalidDataException">When the page lists no season.</exception>
+    Task<IReadOnlyList<ScoresheetSeasonRow>> GetSeasonsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Lists the competitions of a season.
     /// </summary>
     /// <param name="seasonId">Scoresheet season identifier.</param>

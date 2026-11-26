@@ -15,6 +15,8 @@ public sealed class ImportReport
     private readonly List<string> failures = [];
     private readonly List<string> rejections = [];
     private readonly List<string> warnings = [];
+    private readonly List<string> steps = [];
+    private int seasonsCreated;
     private int competitionsCreated;
     private int competitionsUpdated;
     private int competitionsToRead;
@@ -22,6 +24,17 @@ public sealed class ImportReport
     private int athletesCreated;
     private int resultsCreated;
     private int resultsUpdated;
+
+    /// <summary>
+    /// Counts a season discovered on Scoresheet and created.
+    /// </summary>
+    public void CountSeasonCreated() => this.Update(() => this.seasonsCreated++);
+
+    /// <summary>
+    /// Notes a step of a synchronisation, such as where a season starts.
+    /// </summary>
+    /// <param name="message">What is done.</param>
+    public void Step(string message) => this.Update(() => this.steps.Add(message));
 
     /// <summary>
     /// Counts a competition, created or updated.
@@ -79,6 +92,7 @@ public sealed class ImportReport
         {
             return new ImportReportDto
             {
+                SeasonsCreated = this.seasonsCreated,
                 CompetitionsCreated = this.competitionsCreated,
                 CompetitionsUpdated = this.competitionsUpdated,
                 CompetitionsToRead = this.competitionsToRead,
@@ -89,6 +103,7 @@ public sealed class ImportReport
                 Failures = [.. this.failures],
                 Rejections = [.. this.rejections],
                 Warnings = [.. this.warnings],
+                Steps = [.. this.steps],
             };
         }
     }

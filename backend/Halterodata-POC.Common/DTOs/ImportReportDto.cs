@@ -10,6 +10,11 @@ namespace Halterodata_POC.Common.DTOs;
 public sealed record ImportReportDto
 {
     /// <summary>
+    /// Gets the number of seasons discovered on Scoresheet and created (synchronisation only).
+    /// </summary>
+    public int SeasonsCreated { get; init; }
+
+    /// <summary>
     /// Gets the number of competitions created.
     /// </summary>
     public required int CompetitionsCreated { get; init; }
@@ -58,4 +63,9 @@ public sealed record ImportReportDto
     /// Gets the lines imported with a fallback value.
     /// </summary>
     public required IReadOnlyList<string> Warnings { get; init; }
+
+    /// <summary>
+    /// Gets the steps of a synchronisation, such as where each season starts.
+    /// </summary>
+    public IReadOnlyList<string> Steps { get; init; } = [];
 }

@@ -23,6 +23,8 @@ builder.Services.AddExternal();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ImportJobs>();
 builder.Services.AddHostedService<ImportBackgroundService>();
+builder.Services.Configure<SyncOptions>(builder.Configuration.GetSection(SyncOptions.Section));
+builder.Services.AddHostedService<DailySyncService>();
 builder.Services.AddScoped<AdminApiKeyFilter>();
 
 builder.Services.AddControllers();

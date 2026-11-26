@@ -18,6 +18,26 @@ public static class ScoresheetHtmlParser
     private const int ResultCellCount = 18;
 
     /// <summary>
+    /// Reads the seasons of the home page: one radio button per season, labelled <c>Saison 2026/2027</c>, whose
+    /// identifier is the suffix of <c>season_10</c>.
+    /// </summary>
+    /// <param name="html">The page.</param>
+    /// <returns>The seasons.</returns>
+    /// <exception cref="InvalidDataException">When the page lists no season.</exception>
+    public static IReadOnlyList<ScoresheetSeasonRow> ParseSeasons(string html)
+    {
+        const string prefix = "season_";
+        using var document = new HtmlParser().ParseDocument(html);
+        var seasons = document.QuerySelectorAll("label[for]")
+            .Select(label => (For: label.GetAttribute("for") ?? string.Empty, Name: Text(label)))
+            .Where(x => x.For.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(x => new ScoresheetSeasonRow { Id = x.For[prefix.Length..], Name = x.Name })
+            .ToList();
+
+        return seasons.Count > 0 ? seasons : throw new InvalidDataException("No season on the home page.");
+    }
+
+    /// <summary>
     /// Reads the competitions of a season page.
     /// </summary>
     /// <param name="html">The page.</param>

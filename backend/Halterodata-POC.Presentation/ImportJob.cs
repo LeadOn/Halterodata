@@ -34,6 +34,22 @@ public enum ImportJobStatus
 }
 
 /// <summary>
+/// What an import job does.
+/// </summary>
+public enum ImportJobKind
+{
+    /// <summary>
+    /// Imports the seasons asked for by hand.
+    /// </summary>
+    Import,
+
+    /// <summary>
+    /// Daily synchronisation: discovers the seasons and computes where each one starts.
+    /// </summary>
+    Sync,
+}
+
+/// <summary>
 /// A Scoresheet import, run in the background. Its state is only kept in memory.
 /// </summary>
 public sealed class ImportJob
@@ -51,7 +67,13 @@ public sealed class ImportJob
     /// <param name="after">Scoresheet identifier after which results are read.</param>
     /// <param name="requestedOn">When the import was requested.</param>
     public ImportJob(IReadOnlyList<int> seasons, int after, DateTimeOffset requestedOn)
+        : this(ImportJobKind.Import, seasons, after, requestedOn)
     {
+    }
+
+    private ImportJob(ImportJobKind kind, IReadOnlyList<int> seasons, int after, DateTimeOffset requestedOn)
+    {
+        this.Kind = kind;
         this.Seasons = seasons;
         this.After = after;
         this.RequestedOn = requestedOn;
@@ -63,7 +85,12 @@ public sealed class ImportJob
     public Guid Id { get; } = Guid.NewGuid();
 
     /// <summary>
-    /// Gets the Scoresheet seasons to import.
+    /// Gets what the job does.
+    /// </summary>
+    public ImportJobKind Kind { get; }
+
+    /// <summary>
+    /// Gets the Scoresheet seasons to import; empty for a synchronisation, which chooses them itself.
     /// </summary>
     public IReadOnlyList<int> Seasons { get; }
 
@@ -97,6 +124,13 @@ public sealed class ImportJob
     }
 
     /// <summary>
+    /// Creates a synchronisation job.
+    /// </summary>
+    /// <param name="requestedOn">When it was requested.</param>
+    /// <returns>The job.</returns>
+    public static ImportJob ForSync(DateTimeOffset requestedOn) => new(ImportJobKind.Sync, [], 0, requestedOn);
+
+    /// <summary>
     /// Marks the job as running.
     /// </summary>
     /// <param name="now">Current time.</param>
@@ -127,6 +161,7 @@ public sealed class ImportJob
             return new ImportJobDto
             {
                 Id = this.Id,
+                Kind = this.Kind.ToString(),
                 Status = this.status.ToString(),
                 Seasons = this.Seasons,
                 After = this.After,
