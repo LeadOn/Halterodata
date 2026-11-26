@@ -264,6 +264,11 @@ complet avec un faux client. **Aucun test n'appelle le vrai Scoresheet.**
 
 ## Pièges
 
+- **`launchSettings.example.json` est versionné, `launchSettings.json` non.**
+  L'exemple ne contient que des valeurs factices (`<mot de passe>`) : y coller
+  une vraie chaîne de connexion ou une vraie clé la publie sur GitHub, dont
+  le dépôt est public.
+
 - **Chaque domaine du front doit figurer dans `Cors:AllowedOrigins`.** Sinon
   le rendu serveur marche (il appelle l'API sans en-tête `Origin`) mais tout
   appel du navigateur est bloqué : la page s'affiche au rechargement complet

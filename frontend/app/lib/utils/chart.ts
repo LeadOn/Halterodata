@@ -138,3 +138,27 @@ export function buildBarChart(
     yTicks: ticks.map((tick) => ({label: String(tick), position: y(tick)})),
   };
 }
+
+/** Zone de survol d'un point : bande verticale sur toute la hauteur du tracé. */
+export interface HoverBand {
+  x: number;
+  width: number;
+}
+
+/**
+ * Bandes de survol autour de points ordonnés de gauche à droite : chaque bande
+ * va du milieu avec le point précédent au milieu avec le suivant, les bords du
+ * tracé fermant la première et la dernière. Le pointeur n'a pas à viser le
+ * point lui-même.
+ */
+export function buildHoverBands(xs: number[], box: ChartBox): HoverBand[] {
+  const left = box.left;
+  const right = box.width - box.right;
+  return xs.map((x, index) => {
+    const previous = xs[index - 1];
+    const next = xs[index + 1];
+    const start = previous === undefined ? left : (previous + x) / 2;
+    const end = next === undefined ? right : (x + next) / 2;
+    return {x: round(start), width: round(end - start)};
+  });
+}

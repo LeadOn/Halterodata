@@ -216,7 +216,8 @@ Tricolore ») ; le code fait foi.
   (largeur et marges du contenu).
 - **Primitives `ui/`** : `UiButton`, `UiCard`, `UiBadge`, `UiStat`,
   `UiPillGroup` (choix exclusif en pilules `aria-pressed`), `UiRankBadge`
-  (rang avec médaille), `UiSectionHeader` (titre en deux tons), `UiPageHero`
+  (rang avec médaille), `UiChartTooltip` (bulle de valeur d'un graphique),
+  `UiSectionHeader` (titre en deux tons), `UiPageHero`
   (bandeau marine de page), `UiTricolorStripe`, `UiLogo`, `UiDateTile`,
   `UiIcon`, `UiSkeleton`, `UiSearchInput`, `UiPageSizeSelect`,
   `UiPagination`, `UiLoadingState`, `UiEmptyState`, `UiErrorState`.
@@ -227,7 +228,10 @@ Tricolore ») ; le code fait foi.
 - **Graphiques** : SVG écrit à la main, sans librairie. La géométrie se
   calcule dans `lib/utils/chart.ts` (testée), le composant ne fait que tracer.
   Chaque graphique a un `aria-label` qui résume les valeurs ; la courbe de
-  progression a aussi son tableau des valeurs.
+  progression a aussi son tableau des valeurs. La valeur d'un point ou d'une
+  barre s'affiche au survol comme au focus clavier (`UiChartTooltip`) : des
+  bandes transparentes (`buildHoverBands`) couvrent toute la hauteur, focusables
+  et portant chacune la valeur dans leur `aria-label`.
 
 ## Composants, style et accessibilité
 

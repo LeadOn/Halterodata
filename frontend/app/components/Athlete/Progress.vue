@@ -7,7 +7,7 @@ import {
   getSeasonBests,
 } from "~/lib/utils/athleteResults";
 import type {Lift} from "~/lib/utils/athleteResults";
-import {buildLineChart} from "~/lib/utils/chart";
+import {buildHoverBands, buildLineChart} from "~/lib/utils/chart";
 import type {ChartBox} from "~/lib/utils/chart";
 import {PLACEHOLDER} from "~/lib/utils/format";
 import {formatSeason, formatSeasonShort} from "~/lib/utils/season";
@@ -48,6 +48,41 @@ const chart = computed(() =>
 const known = computed(() =>
   seasons.value.filter((entry) => entry.bests[lift.value] !== null),
 );
+
+/** Points du graphique avec leur saison : `known` suit l'ordre des points. */
+const hoverPoints = computed(() => {
+  const bands = buildHoverBands(
+    chart.value.points.map((point) => point.x),
+    BOX,
+  );
+  return chart.value.points.flatMap((point, index) => {
+    const entry = known.value[index];
+    const band = bands[index];
+    if (!entry || !band) return [];
+    const title = `Saison ${formatSeason(entry.season.name)}`;
+    const value = formatLift(point.value, lift.value);
+    return [
+      {
+        point,
+        band,
+        title,
+        value,
+        detail: `${entry.competitions} compétition(s)`,
+        label: `${title} : ${value}`,
+      },
+    ];
+  });
+});
+
+/** Point survolé ou focalisé, `null` sans survol. */
+const activeIndex = ref<number | null>(null);
+const active = computed(() =>
+  activeIndex.value === null ? null : hoverPoints.value[activeIndex.value],
+);
+
+watch(lift, () => {
+  activeIndex.value = null;
+});
 
 const summary = computed(() => {
   const first = known.value[0];
@@ -125,51 +160,89 @@ const highlights = computed(() => {
             </span>
             · meilleure performance de chaque saison
           </figcaption>
-          <svg
-            :viewBox="`0 0 ${BOX.width} ${BOX.height}`"
-            role="img"
-            :aria-label="summary"
-            class="mt-3 block w-full overflow-visible">
-            <g v-for="tick in chart.yTicks" :key="tick.label">
-              <line
-                :x1="BOX.left"
-                :x2="BOX.width - BOX.right"
-                :y1="tick.position"
-                :y2="tick.position"
-                class="stroke-line" />
+          <div class="relative mt-3">
+            <svg
+              :viewBox="`0 0 ${BOX.width} ${BOX.height}`"
+              role="group"
+              :aria-label="summary"
+              class="block w-full overflow-visible">
+              <g v-for="tick in chart.yTicks" :key="tick.label">
+                <line
+                  :x1="BOX.left"
+                  :x2="BOX.width - BOX.right"
+                  :y1="tick.position"
+                  :y2="tick.position"
+                  class="stroke-line" />
+                <text
+                  :x="BOX.left - 8"
+                  :y="tick.position + 4"
+                  text-anchor="end"
+                  class="fill-fg-muted font-condensed text-[13px]">
+                  {{ tick.label }}
+                </text>
+              </g>
               <text
-                :x="BOX.left - 8"
-                :y="tick.position + 4"
-                text-anchor="end"
+                v-for="point in chart.points"
+                :key="`label-${point.label}`"
+                :x="point.x"
+                :y="BOX.height - 8"
+                text-anchor="middle"
                 class="fill-fg-muted font-condensed text-[13px]">
-                {{ tick.label }}
+                {{ point.label }}
               </text>
-            </g>
-            <text
-              v-for="point in chart.points"
-              :key="`label-${point.label}`"
-              :x="point.x"
-              :y="BOX.height - 8"
-              text-anchor="middle"
-              class="fill-fg-muted font-condensed text-[13px]">
-              {{ point.label }}
-            </text>
-            <path
-              :d="chart.path"
-              fill="none"
-              class="stroke-primary"
-              stroke-width="3"
-              stroke-linejoin="round"
-              stroke-linecap="round" />
-            <circle
-              v-for="point in chart.points"
-              :key="`point-${point.label}`"
-              :cx="point.x"
-              :cy="point.y"
-              r="5.5"
-              class="fill-surface stroke-primary"
-              stroke-width="3" />
-          </svg>
+              <line
+                v-if="active"
+                :x1="active.point.x"
+                :x2="active.point.x"
+                :y1="BOX.top"
+                :y2="BOX.height - BOX.bottom"
+                class="stroke-line-strong"
+                stroke-dasharray="4 4" />
+              <path
+                :d="chart.path"
+                fill="none"
+                class="stroke-primary"
+                stroke-width="3"
+                stroke-linejoin="round"
+                stroke-linecap="round" />
+              <circle
+                v-for="(point, index) in chart.points"
+                :key="`point-${point.label}`"
+                :cx="point.x"
+                :cy="point.y"
+                :r="activeIndex === index ? 8 : 5.5"
+                :class="[
+                  'stroke-primary transition-[r] duration-150',
+                  activeIndex === index ? 'fill-primary' : 'fill-surface',
+                ]"
+                stroke-width="3" />
+              <rect
+                v-for="(entry, index) in hoverPoints"
+                :key="`hover-${entry.point.label}`"
+                :x="entry.band.x"
+                :y="BOX.top"
+                :width="entry.band.width"
+                :height="BOX.height - BOX.top - BOX.bottom"
+                fill="transparent"
+                tabindex="0"
+                role="img"
+                :aria-label="entry.label"
+                class="cursor-crosshair outline-none"
+                @pointerenter="activeIndex = index"
+                @pointerleave="activeIndex = null"
+                @focus="activeIndex = index"
+                @blur="activeIndex = null" />
+            </svg>
+            <UiChartTooltip
+              v-if="active"
+              :x="active.point.x"
+              :y="active.point.y"
+              :width="BOX.width"
+              :height="BOX.height"
+              :title="active.title"
+              :value="active.value"
+              :detail="active.detail" />
+          </div>
           <details class="mt-3 text-sm">
             <summary
               class="text-link cursor-pointer font-semibold underline-offset-4 hover:underline">

@@ -1,5 +1,10 @@
 import {describe, expect, it} from "vitest";
-import {buildBarChart, buildLineChart, niceTicks} from "~/lib/utils/chart";
+import {
+  buildBarChart,
+  buildHoverBands,
+  buildLineChart,
+  niceTicks,
+} from "~/lib/utils/chart";
 import type {ChartBox} from "~/lib/utils/chart";
 
 const box: ChartBox = {
@@ -53,5 +58,19 @@ describe("buildBarChart", () => {
 
     expect(bars[1]?.height).toBe(100);
     expect(bars[0]?.height).toBe(50);
+  });
+});
+
+describe("buildHoverBands", () => {
+  it("partage le tracé entre les points, à mi-chemin", () => {
+    expect(buildHoverBands([10, 50, 90], box)).toEqual([
+      {x: 0, width: 30},
+      {x: 30, width: 40},
+      {x: 70, width: 30},
+    ]);
+  });
+
+  it("donne tout le tracé à un point seul", () => {
+    expect(buildHoverBands([40], box)).toEqual([{x: 0, width: 100}]);
   });
 });
