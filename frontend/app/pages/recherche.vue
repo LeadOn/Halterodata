@@ -8,14 +8,8 @@
       </nav>
       <h1
         class="font-display mt-5 text-3xl leading-[1.05] font-extrabold tracking-tight text-balance uppercase sm:text-5xl">
-        <template v-if="query">
-          Résultats pour
-          <span class="text-on-navy-accent">« {{ query }} »</span>
-        </template>
-        <template v-else>
-          Rechercher
-          <span class="text-on-navy-accent">sur le site</span>
-        </template>
+        <template v-if="query"> Résultats pour « {{ query }} » </template>
+        <template v-else> Rechercher sur le site </template>
       </h1>
       <UiSearchInput
         v-model="input"
@@ -25,7 +19,7 @@
         @clear="clear()" />
     </UiPageHero>
 
-    <div class="page-container py-14 sm:py-20">
+    <div class="page-container py-12 sm:py-16">
       <UiEmptyState
         v-if="!query"
         title="Que cherchez-vous ?"

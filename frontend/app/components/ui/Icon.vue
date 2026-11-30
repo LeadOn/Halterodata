@@ -10,8 +10,10 @@ const ICON_PATHS = {
     "M12 8v4",
     "M12 16h.01",
   ],
+  "arrow-down": ["M12 5v14", "m19 12-7 7-7-7"],
   "arrow-left": ["m12 19-7-7 7-7", "M19 12H5"],
   "arrow-right": ["M5 12h14", "m12 5 7 7-7 7"],
+  "arrow-up": ["m5 12 7-7 7 7", "M12 19V5"],
   "arrow-up-right": ["M7 17 17 7", "M8 7h9v9"],
   calendar: [
     "M8 2v4",
@@ -21,6 +23,7 @@ const ICON_PATHS = {
   ],
   "chevron-left": ["m15 18-6-6 6-6"],
   "chevron-right": ["m9 18 6-6-6-6"],
+  "chevrons-up-down": ["m7 15 5 5 5-5", "m7 9 5-5 5 5"],
   flag: [
     "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z",
     "M4 22v-7",

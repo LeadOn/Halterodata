@@ -3,9 +3,14 @@ import {toPercent} from "~/lib/utils/athleteResults";
 import {formatCategory, formatSex, getAge} from "~/lib/utils/category";
 import type {RankedClubAthlete} from "~/lib/utils/club";
 import {PLACEHOLDER, formatScore} from "~/lib/utils/format";
+import {positiveOrNull, sortRows} from "~/lib/utils/sort";
+import type {SortDirection, SortValue} from "~/lib/utils/sort";
 
-/** Athlètes d'un club classés par meilleur IWF ; chaque nom mène à sa fiche. */
-defineProps<{athletes: RankedClubAthlete[]}>();
+/**
+ * Athlètes d'un club classés par meilleur IWF ; chaque nom mène à sa fiche.
+ * Les colonnes chiffrées se trient ; le rang reste celui de l'IWF.
+ */
+const props = defineProps<{athletes: RankedClubAthlete[]}>();
 
 // Âge à l'année près, d'après l'année en cours (voir `getAge`).
 const currentYear = new Date().getFullYear();
@@ -15,13 +20,61 @@ function formatAge(birthYear: number | null): string {
   return age === null ? PLACEHOLDER : `${age} ans`;
 }
 
-function formatSuccess({entry}: RankedClubAthlete): string {
-  const percent = toPercent({
+function getSuccess({entry}: RankedClubAthlete): number | null {
+  return toPercent({
     made: entry.success.snatchMade + entry.success.cjMade,
     attempted: entry.success.snatchAttempted + entry.success.cjAttempted,
   });
+}
+
+function formatSuccess(row: RankedClubAthlete): string {
+  const percent = getSuccess(row);
   return percent === null ? PLACEHOLDER : `${percent} %`;
 }
+
+/** Colonnes triables : valeur de tri et sens du premier clic. */
+const SORTABLE = {
+  name: {get: (row) => row.entry.athlete.fullName, first: "asc"},
+  age: {
+    get: (row) => getAge(row.entry.athlete.birthYear, currentYear),
+    first: "asc",
+  },
+  snatch: {get: (row) => positiveOrNull(row.entry.bestSnatch), first: "desc"},
+  cj: {get: (row) => positiveOrNull(row.entry.bestCj), first: "desc"},
+  total: {get: (row) => positiveOrNull(row.entry.bestTotal), first: "desc"},
+  iwf: {get: (row) => positiveOrNull(row.entry.bestIwf), first: "desc"},
+  success: {get: getSuccess, first: "desc"},
+  competitions: {get: (row) => row.entry.competitions, first: "desc"},
+} satisfies Record<
+  string,
+  {get: (row: RankedClubAthlete) => SortValue; first: SortDirection}
+>;
+type SortKey = keyof typeof SORTABLE;
+
+const {sort, toggle, directionOf, ariaSort} = useTableSort<SortKey>({
+  key: "iwf",
+  direction: "desc",
+});
+
+/** Lignes dans l'ordre choisi. */
+const rows = computed(() => {
+  const current = sort.value;
+  if (!current) return props.athletes;
+  return sortRows(props.athletes, SORTABLE[current.key].get, current.direction);
+});
+
+function sortBy(key: SortKey): void {
+  toggle(key, SORTABLE[key].first);
+}
+
+const NUMBER_COLUMNS = [
+  {key: "snatch", label: "Arraché"},
+  {key: "cj", label: "Ép.-jeté"},
+  {key: "total", label: "Total"},
+  {key: "iwf", label: "IWF"},
+  {key: "success", label: "Réussite"},
+  {key: "competitions", label: "Compét."},
+] as const satisfies {key: SortKey; label: string}[];
 
 const TH_CLASS =
   "bg-sunken text-fg-strong px-2.5 py-3 text-[0.6875rem] font-semibold tracking-wider uppercase";
@@ -38,30 +91,52 @@ const NUMBER_CELL =
             <span aria-hidden="true">#</span>
             <span class="sr-only">Rang</span>
           </th>
-          <th scope="col" :class="[TH_CLASS, 'text-left']">Athlète</th>
+          <th
+            scope="col"
+            :aria-sort="ariaSort('name')"
+            :class="[TH_CLASS, 'text-left']">
+            <UiSortButton
+              :direction="directionOf('name')"
+              @click="sortBy('name')">
+              Athlète
+            </UiSortButton>
+          </th>
           <th scope="col" :class="[TH_CLASS, 'text-left']">Sexe</th>
-          <th scope="col" :class="[TH_CLASS, 'text-right']">Âge</th>
+          <th
+            scope="col"
+            :aria-sort="ariaSort('age')"
+            :class="[TH_CLASS, 'text-right']">
+            <UiSortButton
+              :direction="directionOf('age')"
+              icon-side="start"
+              @click="sortBy('age')">
+              Âge
+            </UiSortButton>
+          </th>
           <th scope="col" :class="[TH_CLASS, 'text-left']">Catégorie</th>
           <th
+            v-for="column in NUMBER_COLUMNS"
+            :key="column.key"
             scope="col"
-            :class="[TH_CLASS, 'border-line border-l text-right']">
-            Arraché
+            :aria-sort="ariaSort(column.key)"
+            :class="[
+              TH_CLASS,
+              'text-right',
+              column.key === 'snatch' ? 'border-line border-l' : undefined,
+              column.key === 'competitions' ? 'pr-5' : undefined,
+            ]">
+            <UiSortButton
+              :direction="directionOf(column.key)"
+              icon-side="start"
+              @click="sortBy(column.key)">
+              {{ column.label }}
+            </UiSortButton>
           </th>
-          <th scope="col" :class="[TH_CLASS, 'text-right']">Ép.-jeté</th>
-          <th scope="col" :class="[TH_CLASS, 'text-right']">Total</th>
-          <th
-            scope="col"
-            aria-sort="descending"
-            :class="[TH_CLASS, 'text-accent text-right']">
-            IWF
-          </th>
-          <th scope="col" :class="[TH_CLASS, 'text-right']">Réussite</th>
-          <th scope="col" :class="[TH_CLASS, 'pr-5 text-right']">Compét.</th>
         </tr>
       </thead>
       <tbody>
         <tr
-          v-for="row in athletes"
+          v-for="row in rows"
           :key="row.entry.athlete.id"
           class="border-line hover:bg-sunken border-b transition-colors duration-150 last:border-b-0">
           <td class="py-2.5 pr-2.5 pl-5 text-center">

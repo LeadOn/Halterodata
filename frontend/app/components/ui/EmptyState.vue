@@ -11,11 +11,10 @@ withDefaults(
 <template>
   <div class="flex flex-col items-center px-4 py-16 text-center">
     <div
-      class="bg-sunken text-fg-strong flex size-14 items-center justify-center rounded-2xl">
+      class="bg-sunken text-fg-muted flex size-12 items-center justify-center rounded-xl">
       <UiIcon name="inbox" size="lg" />
     </div>
-    <p
-      class="font-display text-fg-strong mt-5 text-lg font-extrabold tracking-tight uppercase">
+    <p class="text-fg-strong mt-4 text-lg font-bold text-balance">
       {{ title }}
     </p>
     <p v-if="description" class="text-fg-muted mt-2 max-w-sm text-sm">

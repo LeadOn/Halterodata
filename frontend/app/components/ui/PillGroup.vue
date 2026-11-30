@@ -1,7 +1,8 @@
 <script setup lang="ts" generic="T extends string | number | null">
 /**
  * Choix exclusif en pilules (saison, mesure, sexe…). Chaque pilule est un
- * bouton `aria-pressed` : l'état choisi ne passe pas que par la couleur.
+ * bouton `aria-pressed` : l'état choisi ne passe pas que par la couleur. La
+ * pilule choisie est à l'encre : le rouge reste au direct et aux actions.
  */
 defineProps<{
   /** Nom du groupe pour les lecteurs d'écran. */
@@ -23,7 +24,7 @@ defineEmits<{"update:modelValue": [value: T]}>();
       :class="[
         'h-10 cursor-pointer rounded-full px-4 text-sm font-semibold transition-colors duration-150',
         option.value === modelValue
-          ? 'bg-primary text-on-primary'
+          ? 'bg-fg text-canvas'
           : 'bg-sunken text-fg-strong hover:bg-line',
       ]"
       @click="$emit('update:modelValue', option.value)">

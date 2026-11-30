@@ -8,32 +8,23 @@
       </nav>
       <h1
         class="font-display mt-5 max-w-4xl text-3xl leading-[1.05] font-extrabold tracking-tight text-balance uppercase sm:text-5xl">
-        L'haltérophilie française
-        <span class="text-on-navy-accent">en chiffres</span>
+        L'haltérophilie française en chiffres
       </h1>
       <p class="text-on-navy-muted mt-4 max-w-xl">
         Tous les résultats publiés sur Scoresheet et importés dans Halterodata,
         mis à jour après chaque import.
       </p>
-      <dl class="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div
-          v-for="tile in tiles"
-          :key="tile.label"
-          class="bg-navy-raised/60 border-on-navy/10 rounded-2xl border px-5 py-4">
-          <dd
-            class="font-condensed text-4xl leading-none font-bold tabular-nums">
-            {{ tile.value }}
-          </dd>
-          <dt class="text-on-navy-muted mt-1.5 text-sm">{{ tile.label }}</dt>
-        </div>
-      </dl>
+      <UiFactList :facts="facts" class="mt-8" />
     </UiPageHero>
 
-    <div class="page-container flex flex-col gap-16 py-14 sm:gap-20 sm:py-20">
+    <div class="page-container flex flex-col gap-16 py-12 sm:py-16">
       <section>
         <UiSectionHeader
-          :title="weight ? 'Classement' : 'Classements par'"
-          :accent="weight ? formatWeightClass(weight) : 'catégorie'"
+          :title="
+            weight
+              ? `Classement ${formatWeightClass(weight)}`
+              : 'Classements par catégorie'
+          "
           description="Meilleure performance de chaque athlète senior sur la saison. Deux valeurs égales partagent le rang.">
           <UiPillGroup
             v-if="seasonOptions.length > 1"
@@ -43,9 +34,8 @@
             @update:model-value="updateQuery({saison: $event ?? undefined})" />
         </UiSectionHeader>
 
-        <UiCard
-          :padded="false"
-          class="mb-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          class="border-line mb-8 flex flex-col gap-3 border-y py-3 sm:flex-row sm:items-center sm:justify-between">
           <UiPillGroup
             :model-value="sex"
             label="Sexe"
@@ -58,7 +48,7 @@
             label="Classer par"
             :options="sortOptions"
             @update:model-value="updateQuery({tri: $event})" />
-        </UiCard>
+        </div>
 
         <UiErrorState
           v-if="rankingError"
@@ -68,7 +58,7 @@
           v-else-if="!ranking || ranking.categories.length === 0"
           title="Aucun résultat classé pour cette saison." />
 
-        <div v-else-if="weight" class="flex flex-col gap-4">
+        <div v-else-if="weight" class="flex flex-col gap-5">
           <NuxtLink
             :to="{query: {...route.query, categorie: undefined}}"
             class="text-link self-start text-sm font-semibold underline-offset-4 hover:underline">
@@ -82,7 +72,7 @@
             :full-ranking-link="route.fullPath" />
         </div>
 
-        <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div v-else class="grid gap-x-8 gap-y-10 sm:grid-cols-2 xl:grid-cols-4">
           <RankingCategoryCard
             v-for="category in ranking.categories"
             :key="category.weight"
@@ -97,8 +87,8 @@
         class="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <UiCard>
           <h2
-            class="font-display text-fg-strong text-xl font-extrabold tracking-tight uppercase">
-            Compétitions <span class="text-accent">par saison</span>
+            class="font-condensed text-fg-strong text-2xl leading-none font-bold uppercase">
+            Compétitions par saison
           </h2>
           <p class="text-fg-muted mt-1 text-sm">
             Compétitions importées ; la saison en cours est incomplète.
@@ -110,8 +100,8 @@
         <div class="flex flex-col gap-4">
           <UiCard>
             <h2
-              class="font-display text-fg-strong text-xl font-extrabold tracking-tight uppercase">
-              Top <span class="text-accent">clubs</span>
+              class="font-condensed text-fg-strong text-2xl leading-none font-bold uppercase">
+              Top clubs
             </h2>
             <p class="text-fg-muted mt-1 text-sm">
               Somme des 6 meilleurs IWF de la saison
@@ -137,7 +127,7 @@
               </li>
             </ol>
           </UiCard>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 gap-6 px-1">
             <UiStat
               v-for="rate in nationalRates"
               :key="rate.label"
@@ -228,11 +218,11 @@ const seasonOptions = computed(() =>
     .map((season) => ({label: formatSeason(season.name), value: season.id})),
 );
 
-const tiles = computed(() => [
-  {label: "compétitions", value: formatCount(stats.value?.competitions)},
-  {label: "athlètes", value: formatCount(stats.value?.athletes)},
-  {label: "clubs", value: formatCount(stats.value?.clubs)},
-  {label: "résultats", value: formatCount(stats.value?.results)},
+const facts = computed(() => [
+  {label: "Compétitions", value: formatCount(stats.value?.competitions)},
+  {label: "Athlètes", value: formatCount(stats.value?.athletes)},
+  {label: "Clubs", value: formatCount(stats.value?.clubs)},
+  {label: "Résultats", value: formatCount(stats.value?.results)},
 ]);
 
 /** Compteur du bandeau ; tiret si les chiffres n'ont pas pu être chargés. */

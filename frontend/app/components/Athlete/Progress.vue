@@ -116,13 +116,11 @@ const highlights = computed(() => {
         first && last
           ? `De ${formatSeason(first.season.name)} à ${formatSeason(last.season.name)}`
           : "Une seule saison",
-      emphasis: false,
     },
     {
       label: "Meilleure saison",
       value: best ? formatSeason(best.season.name) : PLACEHOLDER,
       detail: best ? `${best.competitions} compétition(s)` : undefined,
-      emphasis: false,
     },
     {
       label: "Arraché / épaulé-jeté",
@@ -132,7 +130,6 @@ const highlights = computed(() => {
           : PLACEHOLDER,
       detail:
         snatch && cj ? `Records : ${snatch.value} / ${cj.value} kg` : undefined,
-      emphasis: true,
     },
   ];
 });
@@ -140,7 +137,7 @@ const highlights = computed(() => {
 
 <template>
   <div>
-    <UiSectionHeader title="Sa" accent="progression">
+    <UiSectionHeader title="Progression">
       <UiPillGroup
         v-model="lift"
         label="Mesure affichée"
@@ -287,14 +284,14 @@ const highlights = computed(() => {
           </details>
         </figure>
       </UiCard>
-      <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+      <div
+        class="grid content-start gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-1">
         <UiStat
           v-for="item in highlights"
           :key="item.label"
           :label="item.label"
           :value="item.value"
-          :detail="item.detail"
-          :emphasis="item.emphasis" />
+          :detail="item.detail" />
       </div>
     </div>
   </div>

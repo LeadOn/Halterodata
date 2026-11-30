@@ -1,6 +1,5 @@
 import {describe, expect, it} from "vitest";
 import type {ClubAthleteDto} from "~/lib/types/Club";
-import {splitFullName} from "~/lib/utils/athlete";
 import {getClubLink, rankClubAthletes} from "~/lib/utils/club";
 import {formatRankingValue, parseRankingSort} from "~/lib/utils/ranking";
 
@@ -46,25 +45,6 @@ describe("getClubLink", () => {
   it("encode le nom du club", () => {
     expect(getClubLink("ASPTT STRASBOURG")).toBe("/club/ASPTT%20STRASBOURG");
     expect(getClubLink("A/B")).toBe("/club/A%2FB");
-  });
-});
-
-describe("splitFullName", () => {
-  it("sépare le prénom du nom écrit en capitales", () => {
-    expect(splitFullName("Bastien BONNAMANT")).toEqual({
-      firstName: "Bastien",
-      lastName: "BONNAMANT",
-    });
-    expect(splitFullName("Marie helene BONNAMANT").firstName).toBe(
-      "Marie helene",
-    );
-  });
-
-  it("garde tout en prénom sans nom en capitales", () => {
-    expect(splitFullName("Athlète")).toEqual({
-      firstName: "Athlète",
-      lastName: "",
-    });
   });
 });
 

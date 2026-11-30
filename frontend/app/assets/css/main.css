@@ -19,7 +19,7 @@
  *   - `accent` (rouge assombri) : texte rouge sur fond clair (le rouge des
  *     aplats n'atteint pas 4,5:1 en texte) ; essais manqués ;
  *   - `link` (bleu) : liens et survols ;
- *   - `navy` : bandeaux du haut et du bas, identiques dans les deux thèmes.
+ *   - `navy` : en-tête, bandeaux de page et pied de page.
  */
 
 :root {
@@ -110,16 +110,6 @@
   --font-condensed: "Barlow Condensed", var(--font-sans);
 }
 
-/* Fond marine à rayures diagonales des bandeaux. */
-@utility bg-stripes {
-  background-color: var(--color-navy);
-  background-image: repeating-linear-gradient(
-    115deg,
-    rgb(255 255 255 / 0.035) 0 2px,
-    transparent 2px 28px
-  );
-}
-
 /* Conteneur de contenu, aligné sur la barre de navigation. */
 @utility page-container {
   width: 100%;
@@ -151,6 +141,13 @@
   :focus-visible {
     outline: 2px solid var(--color-link);
     outline-offset: 2px;
+  }
+
+  /* Surfaces du navigateur : défilement, cases, curseur aux couleurs du site. */
+  html {
+    scrollbar-color: var(--color-line-strong) var(--color-canvas);
+    accent-color: var(--color-primary);
+    caret-color: var(--color-primary);
   }
 
   ::selection {

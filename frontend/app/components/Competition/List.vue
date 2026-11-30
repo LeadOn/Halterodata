@@ -2,13 +2,15 @@
 import type {CompetitionDto} from "~/lib/types/Competition";
 import {
   getGenderLabel,
-  getStatusLabel,
-  getStatusVariant,
   getTypeLabel,
   isInProgress,
 } from "~/lib/utils/competition";
 import {PLACEHOLDER} from "~/lib/utils/format";
 
+/**
+ * Compétitions en lignes, groupées par mois. Seul l'état « en cours » est en
+ * rouge : presque toutes sont terminées, la liste ne doit pas rougir.
+ */
 withDefaults(
   defineProps<{
     competitions?: CompetitionDto[];
@@ -29,6 +31,18 @@ withDefaults(
 );
 
 defineEmits<{"page-change": [page: number]}>();
+
+function getLink(competition: CompetitionDto): string {
+  return `/competition/${competition.id}`;
+}
+
+function getMeta(competition: CompetitionDto): string {
+  return [
+    competition.league || PLACEHOLDER,
+    getGenderLabel(competition.gender),
+    getTypeLabel(competition.type),
+  ].join(" · ");
+}
 </script>
 
 <template>
@@ -44,48 +58,28 @@ defineEmits<{"page-change": [page: number]}>();
     </UiCard>
 
     <template v-else>
-      <ul class="flex flex-col gap-2.5">
-        <li v-for="competition in competitions" :key="competition.id">
-          <NuxtLink
-            :to="`/competition/${competition.id}`"
-            class="group border-line bg-surface hover:border-link flex items-center gap-4 rounded-2xl border p-3 pr-4 transition-colors duration-150 sm:gap-5">
-            <UiDateTile
-              :date="competition.date"
-              :live="isInProgress(competition.state)" />
-            <div class="min-w-0 flex-1">
-              <p class="text-fg-strong font-bold sm:text-[1.0625rem]">
-                {{ competition.name || PLACEHOLDER }}
-              </p>
-              <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                <UiBadge>{{ competition.league || PLACEHOLDER }}</UiBadge>
-                <UiBadge variant="outline">
-                  {{ getGenderLabel(competition.gender) }}
-                </UiBadge>
-                <UiBadge variant="outline">
-                  {{ getTypeLabel(competition.type) }}
-                </UiBadge>
-                <UiBadge
-                  :variant="getStatusVariant(competition.state)"
-                  :dot="isInProgress(competition.state)"
-                  class="sm:hidden">
-                  {{ getStatusLabel(competition.state) }}
-                </UiBadge>
-              </div>
-            </div>
-            <UiBadge
-              :variant="getStatusVariant(competition.state)"
-              :dot="isInProgress(competition.state)"
-              class="hidden sm:inline-flex">
-              {{ getStatusLabel(competition.state) }}
-            </UiBadge>
+      <UiDatedList :items="competitions" :get-link="getLink">
+        <template #item="{item}">
+          <span class="min-w-0 flex-1">
             <span
-              class="bg-sunken text-fg-strong flex size-10 shrink-0 items-center justify-center rounded-full transition-transform duration-150 group-hover:translate-x-0.5"
-              aria-hidden="true">
-              <UiIcon name="chevron-right" />
+              class="text-fg-strong group-hover:text-link block font-semibold transition-colors duration-150 sm:text-[1.0625rem]">
+              {{ item.name || PLACEHOLDER }}
             </span>
-          </NuxtLink>
-        </li>
-      </ul>
+            <span class="text-fg-muted mt-0.5 block text-sm">
+              {{ getMeta(item) }}
+            </span>
+            <!-- Racine en inline-flex : on masque l'enveloppe, pas l'état. -->
+            <span
+              v-if="isInProgress(item.state)"
+              class="mt-1 block text-sm sm:hidden">
+              <CompetitionStatus :state="item.state" />
+            </span>
+          </span>
+          <span class="text-fg-muted hidden shrink-0 text-sm sm:block">
+            <CompetitionStatus :state="item.state" />
+          </span>
+        </template>
+      </UiDatedList>
 
       <UiPagination
         v-if="totalPages > 1"
@@ -94,7 +88,7 @@ defineEmits<{"page-change": [page: number]}>();
         :total-items="totalItems"
         :total-pages="totalPages"
         item-label="compétitions"
-        class="mt-4"
+        class="mt-2"
         @page-change="$emit('page-change', $event)" />
     </template>
   </div>

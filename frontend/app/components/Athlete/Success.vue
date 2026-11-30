@@ -13,9 +13,6 @@ import {formatSeason} from "~/lib/utils/season";
 /** Taux de réussite des essais, par mouvement et par essai. */
 const props = defineProps<{results: AthleteResultDto[]}>();
 
-/** Circonférence de l'anneau (rayon 44 du `viewBox` 104). */
-const RING = 2 * Math.PI * 44;
-
 const currentSeason = computed(() => getSeasons(props.results)[0] ?? null);
 const period = ref<"career" | "season">("career");
 const periodOptions = computed(() => [
@@ -49,19 +46,17 @@ function formatPercent(rate: Rate): string {
   return percent === null ? PLACEHOLDER : `${percent} %`;
 }
 
-const rings = computed(() => {
+/** Taux par mouvement, puis tous mouvements confondus. */
+const figures = computed(() => {
   const all: Rate = {
     made: rates.value.snatch.made + rates.value.cj.made,
     attempted: rates.value.snatch.attempted + rates.value.cj.attempted,
   };
   return [
-    {label: "Arraché", rate: rates.value.snatch, strong: false},
-    {label: "Épaulé-jeté", rate: rates.value.cj, strong: false},
-    {label: "Tous mouvements", rate: all, strong: true},
-  ].map((ring) => ({
-    ...ring,
-    dash: `${((toPercent(ring.rate) ?? 0) / 100) * RING} ${RING}`,
-  }));
+    {label: "Arraché", rate: rates.value.snatch},
+    {label: "Épaulé-jeté", rate: rates.value.cj},
+    {label: "Tous mouvements", rate: all},
+  ];
 });
 
 const ATTEMPT_LABELS = ["1er essai", "2e essai", "3e essai"];
@@ -69,7 +64,7 @@ const ATTEMPT_LABELS = ["1er essai", "2e essai", "3e essai"];
 
 <template>
   <div>
-    <UiSectionHeader title="Taux de" accent="réussite">
+    <UiSectionHeader title="Taux de réussite">
       <UiPillGroup
         v-if="periodOptions.length > 1"
         v-model="period"
@@ -77,48 +72,29 @@ const ATTEMPT_LABELS = ["1er essai", "2e essai", "3e essai"];
         :options="periodOptions" />
     </UiSectionHeader>
 
-    <div class="grid gap-4 md:grid-cols-3">
-      <UiCard v-for="ring in rings" :key="ring.label">
-        <div class="flex items-center gap-5">
-          <svg
-            viewBox="0 0 104 104"
-            class="size-24 shrink-0 -rotate-90"
-            aria-hidden="true">
-            <circle
-              cx="52"
-              cy="52"
-              r="44"
-              fill="none"
-              class="stroke-sunken"
-              stroke-width="12" />
-            <circle
-              cx="52"
-              cy="52"
-              r="44"
-              fill="none"
-              :class="ring.strong ? 'stroke-primary' : 'stroke-tricolor-blue'"
-              stroke-width="12"
-              stroke-linecap="round"
-              :stroke-dasharray="ring.dash" />
-          </svg>
-          <div>
-            <p
-              class="font-condensed text-fg-muted text-sm font-semibold tracking-wide uppercase">
-              {{ ring.label }}
-            </p>
-            <p
-              class="font-condensed text-fg-strong text-5xl leading-none font-bold tabular-nums">
-              {{ formatPercent(ring.rate) }}
-            </p>
-            <p class="text-fg-muted mt-1 text-sm">
-              {{ describeRate(ring.rate) }}
-            </p>
-          </div>
-        </div>
-      </UiCard>
-    </div>
+    <dl class="grid gap-x-10 gap-y-6 sm:grid-cols-3">
+      <div v-for="figure in figures" :key="figure.label">
+        <dt class="text-fg-strong font-semibold">{{ figure.label }}</dt>
+        <dd class="mt-1 flex items-baseline gap-2">
+          <span
+            class="font-condensed text-fg-strong text-5xl leading-none font-bold tabular-nums">
+            {{ formatPercent(figure.rate) }}
+          </span>
+          <span class="text-fg-muted text-sm">
+            {{ describeRate(figure.rate) }}
+          </span>
+        </dd>
+        <dd
+          class="bg-sunken mt-3 h-1.5 overflow-hidden rounded-full"
+          aria-hidden="true">
+          <div
+            class="bg-tricolor-blue h-full rounded-full"
+            :style="{width: `${toPercent(figure.rate) ?? 0}%`}" />
+        </dd>
+      </div>
+    </dl>
 
-    <UiCard :padded="false" class="mt-4 overflow-hidden">
+    <UiCard :padded="false" class="mt-8 overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full min-w-140 border-collapse text-sm">
           <caption class="text-fg-muted px-5 pt-4 pb-2 text-left">

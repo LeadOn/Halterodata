@@ -15,22 +15,22 @@ defineProps<{
 </script>
 
 <template>
-  <UiCard class="flex flex-col">
-    <div class="flex items-baseline justify-between gap-3">
+  <div class="flex flex-col">
+    <div
+      class="border-fg-strong flex items-baseline justify-between gap-3 border-b-2 pb-1.5">
       <h3
-        class="font-display text-fg-strong text-xl font-extrabold tracking-tight uppercase">
+        class="font-condensed text-fg-strong text-[1.625rem] leading-none font-bold">
         {{ formatWeightClass(category.weight) }}
       </h3>
-      <span
-        class="font-condensed text-fg-muted text-xs font-semibold tracking-wide uppercase">
+      <span class="text-fg-muted text-sm">
         {{ category.count }} classé(s)
       </span>
     </div>
-    <ol class="mt-3 flex flex-1 flex-col">
+    <ol class="flex flex-1 flex-col">
       <li
         v-for="row in category.rows"
         :key="row.athlete.id"
-        class="border-line flex items-center gap-3 border-t py-2">
+        class="border-line flex items-center gap-3 border-b py-2">
         <UiRankBadge :rank="row.rank" />
         <span class="min-w-0 flex-1">
           <NuxtLink
@@ -53,8 +53,8 @@ defineProps<{
     </ol>
     <NuxtLink
       :to="fullRankingLink"
-      class="text-link mt-3 text-sm font-semibold underline-offset-4 hover:underline">
+      class="text-link mt-3 self-start text-sm font-semibold underline-offset-4 hover:underline">
       Classement complet
     </NuxtLink>
-  </UiCard>
+  </div>
 </template>

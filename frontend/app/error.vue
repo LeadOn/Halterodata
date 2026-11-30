@@ -21,7 +21,8 @@ function goHome(): void {
 </script>
 
 <template>
-  <div class="bg-stripes text-on-navy flex min-h-dvh flex-col">
+  <div class="bg-navy text-on-navy flex min-h-dvh flex-col">
+    <UiTricolorStripe />
     <div class="page-container pt-6">
       <UiLogo />
     </div>
@@ -42,6 +43,5 @@ function goHome(): void {
         </UiButton>
       </div>
     </main>
-    <UiTricolorStripe />
   </div>
 </template>

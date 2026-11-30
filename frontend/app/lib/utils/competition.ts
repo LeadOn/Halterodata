@@ -1,11 +1,10 @@
 /**
- * Mise en forme des données de compétition : libellés d'énumérations, variantes
- * de badge, dates et essais.
+ * Mise en forme des données de compétition : libellés d'énumérations, dates
+ * et essais.
  *
  * Partagées par la page d'accueil, `Competition/List.vue` et la page
  * compétition — ne pas réécrire ces mappings dans un template.
  */
-import type {BadgeVariant} from "../types/Badge";
 import {CompetitionGender, CompetitionState} from "../types/Competition";
 import {PLACEHOLDER} from "./format";
 
@@ -30,19 +29,60 @@ export function formatLongDate(date: string | null): string {
   return new Intl.DateTimeFormat("fr-FR", {dateStyle: "long"}).format(parsed);
 }
 
-/** Morceaux d'une date pour les tuiles de date (« 22 », « nov. », « 2026 »). */
+/** Morceaux d'une date pour les colonnes de date (« 22 », « dim. », « nov. », « 2026 »). */
 export function getDateParts(
   date: string | null,
-): {day: string; month: string; year: string} | null {
+): {day: string; weekday: string; month: string; year: string} | null {
   const parsed = parseDate(date);
   if (!parsed) return null;
   const format = (options: Intl.DateTimeFormatOptions): string =>
     new Intl.DateTimeFormat("fr-FR", options).format(parsed);
   return {
     day: format({day: "numeric"}),
+    weekday: format({weekday: "short"}),
     month: format({month: "short"}),
     year: format({year: "numeric"}),
   };
+}
+
+/** Groupe d'éléments datés tombant le même mois. */
+export interface MonthGroup<T> {
+  key: string;
+  /** « Novembre 2026 », ou « Date inconnue ». */
+  label: string;
+  items: T[];
+}
+
+/**
+ * Regroupe par mois des éléments déjà triés par date, sans changer leur
+ * ordre : deux éléments du même mois séparés par un autre mois restent dans
+ * deux groupes. L'API impose son tri, on ne retrie pas ici.
+ */
+export function groupByMonth<T extends {date: string | null}>(
+  items: T[],
+): MonthGroup<T>[] {
+  const groups: MonthGroup<T>[] = [];
+  let lastMonth: string | null = null;
+  for (const item of items) {
+    const parsed = parseDate(item.date);
+    const month = parsed
+      ? `${parsed.getFullYear()}-${parsed.getMonth() + 1}`
+      : "inconnu";
+    const last = groups.at(-1);
+    if (last && month === lastMonth) {
+      last.items.push(item);
+      continue;
+    }
+    lastMonth = month;
+    const label = parsed
+      ? new Intl.DateTimeFormat("fr-FR", {month: "long", year: "numeric"})
+          .format(parsed)
+          .replace(/^./, (letter) => letter.toUpperCase())
+      : "Date inconnue";
+    // Clé unique même si un mois revient plus loin dans la liste.
+    groups.push({key: `${month}-${groups.length}`, label, items: [item]});
+  }
+  return groups;
 }
 
 export function getStatusLabel(state: number): string {
@@ -59,23 +99,6 @@ export function getStatusLabel(state: number): string {
 /** Vrai pour une compétition en cours, signalée par un badge animé. */
 export function isInProgress(state: number): boolean {
   return state === CompetitionState.InProgress;
-}
-
-/**
- * Variante de badge correspondant à l'état d'une compétition.
- *
- * Presque toutes les compétitions sont terminées : seul l'état « en cours »
- * ressort, pour ne pas colorer toute la liste.
- */
-export function getStatusVariant(state: number): BadgeVariant {
-  switch (state) {
-    case CompetitionState.Finished:
-      return "neutral";
-    case CompetitionState.InProgress:
-      return "primary";
-    default:
-      return "outline";
-  }
 }
 
 export function getGenderLabel(gender: number): string {

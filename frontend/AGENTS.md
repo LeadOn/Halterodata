@@ -82,7 +82,7 @@ athlètes se trouvent par la recherche, les classements, les clubs et les
 résultats, pas par une liste. Tout nom d'athlète, de club ou
 de compétition est un lien. Les filtres qui méritent d'être partagés (saison,
 sexe, tri, catégorie) vivent dans l'URL ; le filtre de nom d'une page reste
-local. Les sections d'une fiche athlète sont des ancres (`#records`,
+local, comme le tri d'un tableau. Les sections d'une fiche athlète sont des ancres (`#records`,
 `#progression`, `#reussite`, `#resultats`).
 
 ## Arborescence
@@ -91,7 +91,7 @@ local. Les sections d'une fiche athlète sont des ancres (`#records`,
 app/
 ├─ app.config.ts            contenu éditorial (photos des fiches athlètes)
 ├─ app.vue · error.vue      racine et page d'erreur (404 / 5xx)
-├─ layouts/default.vue      navigation flottante sur bandeau marine, pied de page
+├─ layouts/default.vue      en-tête marine et filet tricolore, pied de page
 ├─ pages/                   index, athlete/[id], competition/[id], clubs,
 │                           club/[name], classements, recherche
 ├─ components/
@@ -99,16 +99,16 @@ app/
 │  ├─ Athlete/              List, Profile, Records, Progress, Success,
 │  │                        SeasonResults
 │  ├─ Club/                 AthleteTable, List
-│  ├─ Competition/          Featured, Header, List, ResultsTable
+│  ├─ Competition/          Featured, Header, List, ResultsTable, Status
 │  └─ Ranking/              CategoryCard, SeasonBars
-├─ composables/             usePaginatedSearch, useUncachedOnFailure
+├─ composables/             usePaginatedSearch, useTableSort, useUncachedOnFailure
 ├─ lib/
 │  ├─ api/                  config.ts (client unique), athleteApi, competitionApi,
 │  │                        clubApi, rankingApi
 │  ├─ types/                interfaces des entrées/sorties de l'API
 │  └─ utils/                parse, apiParsers, format, competition, results,
 │                           athlete, athleteResults, category, season, club,
-│                           ranking, chart, pagination
+│                           ranking, chart, pagination, sort
 └─ assets/css/main.css      jetons du design system, utilitaires, reset
 public/                     favicons, photos des fiches athlètes, robots.txt
 tests/
@@ -195,10 +195,11 @@ page ─► useCompetitionSearch (listes paginées de compétitions)
 
 ## Design system « Tricolore »
 
-Identité bleu-blanc-rouge : bandeaux marine à rayures en haut et en bas de
-page, contenu sur fond clair, titres larges en capitales, boutons en pilule.
-La maquette de référence est un canevas Claude Design (« Identité v3 —
-Tricolore ») ; le code fait foi.
+Identité bleu-blanc-rouge, lue comme une feuille de compétition : en-tête et
+bandeaux de page marine à plat, contenu sur fond clair, lignes et chiffres
+alignés plutôt que cartes et tuiles. Le drapeau n'apparaît qu'une fois, en
+filet de 3 px sous l'en-tête. La maquette d'origine est un canevas Claude
+Design (« Identité v3 — Tricolore ») ; le code fait foi.
 
 - **Thème** : clair et sombre selon `prefers-color-scheme`, sans bascule ni
   état client (cache SSR partagé). Les primitives `--hd-*` changent par thème,
@@ -209,20 +210,35 @@ Tricolore ») ; le code fait foi.
   `link` (bleu), `success`, `danger` ; `navy`, `navy-raised` et `on-navy*`
   pour les bandeaux ; `tricolor-*`, `medal-*`.
 - **Polices** : `font-sans` (Figtree) pour le texte, `font-display`
-  (Unbounded, `font-extrabold uppercase tracking-tight`) pour les titres,
-  `font-condensed` (Barlow Condensed, `tabular-nums`) pour les chiffres et les
-  libellés.
-- **Utilitaires maison** : `bg-stripes` (fond marine rayé), `page-container`
-  (largeur et marges du contenu).
+  (Unbounded, `font-extrabold uppercase tracking-tight`) pour le logo et le
+  `h1` de page seulement, `font-condensed` (Barlow Condensed, `tabular-nums`)
+  pour les titres de section, les chiffres et les libellés de tableau.
+- **Rouge** : direct (« En cours »), action principale, essai manqué, IWF.
+  Une pilule choisie ou la page courante sont à l'encre (`bg-fg
+text-canvas`), jamais en rouge.
+- **À ne pas réintroduire** : tuiles de chiffres (une `UiFactList` à la place),
+  titre en deux tons, surtitre au-dessus d'un titre, carte dans une carte,
+  verre ou flou décoratif, anneau de progression, rayures de fond.
+- **Utilitaire maison** : `page-container` (largeur et marges du contenu).
 - **Primitives `ui/`** : `UiButton`, `UiCard`, `UiBadge`, `UiStat`,
   `UiPillGroup` (choix exclusif en pilules `aria-pressed`), `UiRankBadge`
   (rang avec médaille), `UiChartTooltip` (bulle de valeur d'un graphique),
-  `UiSectionHeader` (titre en deux tons), `UiPageHero`
-  (bandeau marine de page), `UiTricolorStripe`, `UiLogo`, `UiDateTile`,
+  `UiSectionHeader` (titre de section d'un seul ton), `UiPageHero`
+  (bandeau marine de page), `UiFactList` (ligne de faits d'un bandeau),
+  `UiDatedList` (lignes datées groupées par mois), `UiDateTile` (jour et
+  jour de la semaine d'une ligne datée), `UiTricolorStripe`, `UiLogo`,
   `UiIcon`, `UiSkeleton`, `UiSearchInput`, `UiPageSizeSelect`,
-  `UiPagination`, `UiLoadingState`, `UiEmptyState`, `UiErrorState`.
-- **Formes** : pilule (`rounded-full`) pour boutons, champs et badges ;
-  `rounded-2xl` pour lignes et tuiles ; `rounded-3xl` pour les cartes. Pas
+  `UiPagination`, `UiLoadingState`, `UiEmptyState`, `UiErrorState`,
+  `UiSortButton` (libellé cliquable d'une colonne triable).
+- **Tableaux triables** (résultats d'une compétition, athlètes d'un club,
+  résultats d'un athlète) : un clic trie dans le sens naturel de la colonne,
+  un deuxième l'inverse, un troisième revient à l'ordre par défaut
+  (`nextSort`, `useTableSort`). Le `<th>` porte `aria-sort`, le bouton
+  `UiSortButton` le libellé. Une valeur absente (« — ») reste en fin de
+  liste dans les deux sens. Les colonnes d'essais ne se trient pas.
+- **Formes** : pilule (`rounded-full`) pour boutons, champs, sélecteurs et
+  badges ; `rounded-xl` pour les cartes et les listes. Une liste est un seul
+  conteneur à lignes séparées par des filets, pas une pile de cartes. Pas
   d'ombre : la hiérarchie passe par les bordures et les fonds.
 - **Mouvement** : 150 à 300 ms, couleurs et `transform` uniquement.
 - **Graphiques** : SVG écrit à la main, sans librairie. La géométrie se
@@ -282,8 +298,13 @@ Chacun est facile à réintroduire et difficile à diagnostiquer.
   alors qu'elles renvoient `{page, resultsPerPage, total, results}`. Le back
   du dépôt est corrigé : son contrat est figé par `ApiContractTests`.
 - **L'API impose son tri** (compétitions par date décroissante) et n'en
-  propose pas d'autre. Ne pas trier côté client : le tri ne porterait que sur
-  la page courante.
+  propose pas d'autre. Ne pas trier côté client une liste paginée par l'API :
+  le tri ne porterait que sur la page courante. Le tri des tableaux n'existe
+  que là où l'API renvoie toutes les lignes en une réponse.
+- **Trier les résultats d'une compétition les met à plat.** Sans tri, ils
+  sont groupés par catégorie et classés au total ; avec un tri, ils forment
+  une seule liste triée avant la pagination, la catégorie passe sous le nom
+  et le rang reste celui de la catégorie.
 - **TypeScript reste en 6.x** : `vue-tsc` 3 ne sait pas lancer TypeScript 7
   (`ERR_PACKAGE_PATH_NOT_EXPORTED` sur `typescript/lib/tsc`), et le
   typecheck tombe.
@@ -341,8 +362,13 @@ Chacun est facile à réintroduire et difficile à diagnostiquer.
   une page en cache d'un build précédent pointerait vers des fichiers JS
   supprimés. Les dossiers des anciens builds ne sont pas nettoyés.
 - **Une classe passée à un composant s'ajoute à celles de sa racine** : `hidden`
-  sur `<UiLogo>` perd face à son `inline-flex`. Envelopper le composant pour
-  le masquer selon la largeur.
+  sur `<UiLogo>` ou `<CompetitionStatus>` perd face à leur `inline-flex`.
+  Envelopper le composant pour le masquer selon la largeur.
+- **Vue supprime l'espace entre deux éléments séparés par un retour à la
+  ligne.** Un séparateur « · » suivi d'un composant sur la ligne suivante se
+  colle à lui : mettre l'espace dans le séparateur (`·&nbsp;`).
+- **En thème sombre, le marine des bandeaux est presque celui du fond.**
+  `UiPageHero` garde son filet bas (`border-line`) pour que la limite se voie.
 
 ## Lacunes connues
 

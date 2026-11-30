@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type {AthleteDto} from "~/lib/types/AthleteDto";
-import {getAthleteStats, splitFullName} from "~/lib/utils/athlete";
+import {getAthleteStats} from "~/lib/utils/athlete";
 import {
   formatAgeGroup,
   formatSex,
@@ -26,9 +26,6 @@ const photo = computed(
     )?.photo ?? null,
 );
 
-const name = computed(() =>
-  splitFullName(props.athlete.fullName ?? PLACEHOLDER),
-);
 const displayName = computed(() => props.athlete.fullName ?? PLACEHOLDER);
 
 // Âge à l'année près, d'après l'année en cours. Le cache SSR ne dure que
@@ -41,6 +38,20 @@ const last = computed(() => getAthleteStats(props.athlete).last);
 const category = computed(() => parseCategory(last.value.category));
 
 const facts = computed(() => [
+  ...identity.value,
+  ...(props.athlete.currentClub
+    ? [
+        {
+          label: "Club",
+          value: props.athlete.currentClub,
+          detail: `Licence ${props.athlete.licenceId}`,
+          to: getClubLink(props.athlete.currentClub),
+        },
+      ]
+    : []),
+]);
+
+const identity = computed(() => [
   {
     label: "Âge",
     value: age.value === null ? PLACEHOLDER : `${age.value} ans`,
@@ -76,52 +87,13 @@ const facts = computed(() => [
       :alt="`Photo de ${displayName}`"
       width="224"
       height="272"
-      class="bg-navy-raised h-56 w-44 shrink-0 rounded-3xl object-cover object-[center_25%] sm:h-68 sm:w-56" />
+      class="bg-navy-raised h-56 w-44 shrink-0 rounded-xl object-cover object-[center_25%] sm:h-68 sm:w-56" />
     <div class="min-w-0 flex-1">
       <h1
         class="font-display text-3xl leading-[1.05] font-extrabold tracking-tight text-balance uppercase sm:text-5xl">
-        {{ name.firstName }}
-        <span class="text-on-navy-accent">{{ name.lastName }}</span>
+        {{ displayName }}
       </h1>
-      <dl class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <div
-          v-for="fact in facts"
-          :key="fact.label"
-          class="bg-navy-raised/60 border-on-navy/10 rounded-2xl border px-4 py-3">
-          <dt
-            class="font-condensed text-on-navy-muted text-xs font-semibold tracking-wide uppercase">
-            {{ fact.label }}
-          </dt>
-          <dd
-            class="font-condensed mt-1 text-[1.75rem] leading-none font-bold tabular-nums">
-            {{ fact.value }}
-          </dd>
-          <dd v-if="fact.detail" class="text-on-navy-muted mt-1.5 text-xs">
-            {{ fact.detail }}
-          </dd>
-        </div>
-        <NuxtLink
-          v-if="athlete.currentClub"
-          :to="getClubLink(athlete.currentClub)"
-          class="bg-surface text-fg hover:bg-sunken col-span-2 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors duration-150">
-          <span class="min-w-0">
-            <span
-              class="font-condensed text-fg-muted block text-xs font-semibold tracking-wide uppercase">
-              Club
-            </span>
-            <span class="mt-1 block truncate text-lg font-bold">
-              {{ athlete.currentClub }}
-            </span>
-            <span class="text-fg-muted mt-0.5 block text-xs tabular-nums">
-              Licence {{ athlete.licenceId }}
-            </span>
-          </span>
-          <span
-            class="bg-primary text-on-primary flex size-10 shrink-0 items-center justify-center rounded-full">
-            <UiIcon name="arrow-up-right" />
-          </span>
-        </NuxtLink>
-      </dl>
+      <UiFactList :facts="facts" class="mt-7" />
     </div>
   </div>
 </template>

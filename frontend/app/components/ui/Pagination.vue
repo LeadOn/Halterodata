@@ -89,7 +89,7 @@ const ARROW_CLASS =
           :class="[
             'font-condensed h-11 min-w-11 cursor-pointer rounded-full px-2 text-base font-bold tabular-nums transition-colors duration-150',
             item === currentPage
-              ? 'bg-primary text-on-primary'
+              ? 'bg-fg text-canvas'
               : 'text-fg-strong hover:bg-sunken',
           ]"
           :aria-label="`Page ${item}`"

@@ -3,7 +3,7 @@
     <UiPageHero>
       <AthleteProfile v-if="athlete" :athlete="athlete" />
       <div v-else class="flex items-center gap-10" aria-hidden="true">
-        <div class="bg-navy-raised size-44 animate-pulse rounded-3xl" />
+        <div class="bg-navy-raised size-44 animate-pulse rounded-xl" />
         <div class="bg-navy-raised h-12 w-2/3 animate-pulse rounded-xl" />
       </div>
     </UiPageHero>
@@ -23,7 +23,7 @@
       </div>
     </nav>
 
-    <div class="page-container py-14 sm:py-20">
+    <div class="page-container py-12 sm:py-16">
       <UiErrorState
         v-if="resultsError"
         message="Impossible de charger les résultats de cet athlète."

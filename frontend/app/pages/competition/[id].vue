@@ -4,8 +4,8 @@
       <CompetitionHeader :competition="competition" />
     </UiPageHero>
 
-    <div class="page-container py-14 sm:py-20">
-      <UiSectionHeader title="Les" accent="résultats" />
+    <div class="page-container py-12 sm:py-16">
+      <UiSectionHeader title="Résultats" />
 
       <UiCard :padded="false" class="overflow-hidden">
         <div
@@ -32,7 +32,10 @@
           description="Vérifiez l'orthographe du nom, du club ou du numéro de licence." />
 
         <template v-else>
-          <CompetitionResultsTable :grouped-details="groupedDetails" />
+          <CompetitionResultsTable
+            :grouped-details="groupedDetails"
+            :sort="sort"
+            @sort="sortBy" />
 
           <UiPagination
             v-if="totalPages > 1"
@@ -71,8 +74,13 @@
 <script setup lang="ts">
 import {getCompetitionById} from "~/lib/api/competitionApi";
 import {truncateForTitle} from "~/lib/utils/competition";
-import {groupRankedDetails, rankDetails} from "~/lib/utils/results";
-import type {RankedDetail} from "~/lib/utils/results";
+import {
+  RESULT_SORTS,
+  groupRankedDetails,
+  rankDetails,
+} from "~/lib/utils/results";
+import type {RankedDetail, ResultSortKey} from "~/lib/utils/results";
+import {sortRows} from "~/lib/utils/sort";
 
 const route = useRoute();
 
@@ -168,18 +176,43 @@ const filteredDetails = computed<RankedDetail[]>(() => {
   });
 });
 
-const totalItems = computed(() => filteredDetails.value.length);
+/**
+ * Tri choisi dans l'en-tête du tableau. Sans tri, les résultats restent
+ * groupés par catégorie ; avec un tri, ils forment une seule liste, triée
+ * sur toute la compétition avant la pagination.
+ */
+const {sort, toggle: toggleSort} = useTableSort<ResultSortKey>();
+
+function sortBy(key: ResultSortKey): void {
+  toggleSort(key, RESULT_SORTS[key].first);
+}
+
+const sortedDetails = computed<RankedDetail[]>(() => {
+  const current = sort.value;
+  return current
+    ? sortRows(
+        filteredDetails.value,
+        RESULT_SORTS[current.key].get,
+        current.direction,
+      )
+    : filteredDetails.value;
+});
+
+const totalItems = computed(() => sortedDetails.value.length);
 const totalPages = computed(() =>
   Math.max(1, Math.ceil(totalItems.value / pageSize.value)),
 );
 
 const displayedDetails = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value;
-  return filteredDetails.value.slice(start, start + pageSize.value);
+  return sortedDetails.value.slice(start, start + pageSize.value);
 });
 
-const groupedDetails = computed(() =>
-  groupRankedDetails(displayedDetails.value),
+/** Lignes par catégorie, ou une seule liste sans intitulé quand on trie. */
+const groupedDetails = computed<[string, RankedDetail[]][]>(() =>
+  sort.value
+    ? [["", displayedDetails.value]]
+    : groupRankedDetails(displayedDetails.value),
 );
 
 // La pagination doit rester dans les bornes quand le filtre réduit la liste.
@@ -189,7 +222,7 @@ watch([totalPages, competitionId], () => {
   if (currentPage.value < 1) currentPage.value = 1;
 });
 
-watch([searchTerm, selectedGroup], () => {
+watch([searchTerm, selectedGroup, sort], () => {
   currentPage.value = 1;
 });
 

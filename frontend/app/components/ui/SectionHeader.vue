@@ -1,27 +1,22 @@
 <script setup lang="ts">
-/**
- * Titre de section en deux tons : `title` en marine, `accent` en rouge
- * (« Les dernières » + « compétitions »).
- */
+/** Titre de section, en capitales condensées, et sa légende facultative. */
 withDefaults(
   defineProps<{
     title: string;
-    accent?: string;
     description?: string;
   }>(),
-  {accent: undefined, description: undefined},
+  {description: undefined},
 );
 </script>
 
 <template>
-  <div class="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+  <div class="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
     <div>
       <h2
-        class="font-display text-fg-strong text-2xl font-extrabold tracking-tight uppercase sm:text-3xl">
+        class="font-condensed text-fg-strong text-[1.75rem] leading-none font-bold tracking-[0.01em] uppercase sm:text-[2rem]">
         {{ title }}
-        <span v-if="accent" class="text-accent">{{ accent }}</span>
       </h2>
-      <p v-if="description" class="text-fg-muted mt-2 text-sm">
+      <p v-if="description" class="text-fg-muted mt-2 max-w-2xl text-sm">
         {{ description }}
       </p>
     </div>

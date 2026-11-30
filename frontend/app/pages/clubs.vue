@@ -8,7 +8,7 @@
       </nav>
       <h1
         class="font-display mt-5 text-3xl leading-[1.05] font-extrabold tracking-tight uppercase sm:text-5xl">
-        Les <span class="text-on-navy-accent">clubs</span>
+        Les clubs
       </h1>
       <p class="text-on-navy-muted mt-4 max-w-xl">
         Tous les clubs présents dans les résultats de Scoresheet. Chaque club
@@ -22,7 +22,7 @@
         @clear="clearSearch()" />
     </UiPageHero>
 
-    <div class="page-container py-14 sm:py-20">
+    <div class="page-container py-12 sm:py-16">
       <UiErrorState
         v-if="error"
         message="Impossible de charger les clubs."

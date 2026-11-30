@@ -29,26 +29,3 @@ export function getAthleteStats(athlete: AthleteDto): {
     last: athlete.lastStats ?? EMPTY_STATS,
   };
 }
-
-/**
- * Prénom et nom d'un nom complet Scoresheet, qui écrit le nom en capitales
- * (« Bastien BONNAMANT »). Sans mot en capitales, tout est dans `firstName`.
- */
-export function splitFullName(fullName: string): {
-  firstName: string;
-  lastName: string;
-} {
-  const words = fullName.trim().split(/\s+/);
-  const isUpper = (word: string): boolean =>
-    /\p{L}/u.test(word) && word === word.toLocaleUpperCase("fr-FR");
-  const firstUpper = words.findIndex(isUpper);
-  if (firstUpper <= 0) {
-    return firstUpper === 0
-      ? {firstName: "", lastName: words.join(" ")}
-      : {firstName: words.join(" "), lastName: ""};
-  }
-  return {
-    firstName: words.slice(0, firstUpper).join(" "),
-    lastName: words.slice(firstUpper).join(" "),
-  };
-}

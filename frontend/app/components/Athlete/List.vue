@@ -7,13 +7,18 @@ defineProps<{athletes: AthleteDto[]}>();
 </script>
 
 <template>
-  <ul class="grid gap-2 md:grid-cols-2">
-    <li v-for="athlete in athletes" :key="athlete.id">
+  <ul
+    class="border-line bg-line grid gap-px overflow-hidden rounded-xl border md:grid-cols-2">
+    <li
+      v-for="athlete in athletes"
+      :key="athlete.id"
+      class="md:odd:last:col-span-2">
       <NuxtLink
         :to="`/athlete/${athlete.id}`"
-        class="border-line bg-surface hover:border-line-strong flex items-center gap-4 rounded-2xl border px-5 py-4 transition-colors duration-150">
+        class="group bg-surface hover:bg-sunken flex h-full items-center gap-4 px-5 py-3.5 transition-colors duration-150">
         <span class="min-w-0 flex-1">
-          <span class="text-fg-strong block font-bold">
+          <span
+            class="text-fg-strong group-hover:text-link block font-semibold transition-colors duration-150">
             {{ athlete.fullName ?? PLACEHOLDER }}
           </span>
           <span class="text-fg-muted block text-sm tabular-nums">
@@ -26,7 +31,6 @@ defineProps<{athletes: AthleteDto[]}>();
             >
           </span>
         </span>
-        <UiIcon name="chevron-right" class="text-fg-muted shrink-0" />
       </NuxtLink>
     </li>
   </ul>

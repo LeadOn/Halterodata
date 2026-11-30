@@ -7,6 +7,8 @@
  * filtre et la pagination de la page.
  */
 import type {CompetitionDetail} from "../types/CompetitionDetail";
+import {positiveOrNull} from "./sort";
+import type {SortDirection, SortValue} from "./sort";
 
 export interface RankedDetail {
   detail: CompetitionDetail;
@@ -109,3 +111,26 @@ export function countResults(details: CompetitionDetail[]): {
     clubs: clubs.size,
   };
 }
+
+/**
+ * Colonnes triables du tableau de résultats : valeur de tri et sens du
+ * premier clic. Sans tri choisi, le tableau reste groupé par catégorie et
+ * classé au total.
+ */
+export const RESULT_SORTS = {
+  name: {get: ({detail}) => detail.athlete?.fullName ?? null, first: "asc"},
+  club: {get: ({detail}) => detail.club, first: "asc"},
+  bodyWeight: {
+    get: ({detail}) => positiveOrNull(detail.bodyWeight),
+    first: "desc",
+  },
+  snatch: {get: ({detail}) => positiveOrNull(detail.bestSnatch), first: "desc"},
+  cj: {get: ({detail}) => positiveOrNull(detail.bestCj), first: "desc"},
+  total: {get: ({detail}) => positiveOrNull(detail.total), first: "desc"},
+  iwf: {get: ({detail}) => positiveOrNull(detail.iwf), first: "desc"},
+} satisfies Record<
+  string,
+  {get: (entry: RankedDetail) => SortValue; first: SortDirection}
+>;
+
+export type ResultSortKey = keyof typeof RESULT_SORTS;

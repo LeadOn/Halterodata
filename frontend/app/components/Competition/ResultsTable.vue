@@ -1,10 +1,30 @@
 <script setup lang="ts">
 import {getAttemptClass, getAttemptDisplay} from "~/lib/utils/competition";
 import {PLACEHOLDER, formatKg, formatScore} from "~/lib/utils/format";
-import type {RankedDetail} from "~/lib/utils/results";
+import type {RankedDetail, ResultSortKey} from "~/lib/utils/results";
 import {getClubLink} from "~/lib/utils/club";
+import {getSortDirection, toAriaSort} from "~/lib/utils/sort";
+import type {SortDirection, SortState} from "~/lib/utils/sort";
 
-defineProps<{groupedDetails: [string, RankedDetail[]][]}>();
+/**
+ * Résultats par catégorie. Un groupe sans intitulé (`""`) est une liste
+ * triée sur toute la compétition : la catégorie passe alors sous le nom.
+ * Le tri vit dans la page, qui pagine après avoir trié.
+ */
+const props = defineProps<{
+  groupedDetails: [string, RankedDetail[]][];
+  sort: SortState<ResultSortKey> | null;
+}>();
+
+defineEmits<{sort: [key: ResultSortKey]}>();
+
+function directionOf(key: ResultSortKey): SortDirection | null {
+  return getSortDirection(props.sort, key);
+}
+
+function ariaSort(key: ResultSortKey): "ascending" | "descending" | "none" {
+  return toAriaSort(directionOf(key));
+}
 
 /** Clé de rendu stable pour une ligne de résultat. */
 function trackById(index: number, item: RankedDetail): number {
@@ -21,12 +41,14 @@ const LIFTS = [
     label: "Arr.",
     best: "bestSnatch",
     bestLabel: "Arraché",
+    sortKey: "snatch",
     attempts: ["snatch1", "snatch2", "snatch3"],
   },
   {
     label: "É.-J.",
     best: "bestCj",
     bestLabel: "Ép.-jeté",
+    sortKey: "cj",
     attempts: ["cj1", "cj2", "cj3"],
   },
 ] as const;
@@ -51,11 +73,37 @@ const STICKY_CELL =
             <span aria-hidden="true">#</span>
             <span class="sr-only">Rang</span>
           </th>
-          <th scope="col" :class="[TH_CLASS, 'sticky left-0 z-10 text-left']">
-            Athlète
+          <th
+            scope="col"
+            :aria-sort="ariaSort('name')"
+            :class="[TH_CLASS, 'sticky left-0 z-10 text-left']">
+            <UiSortButton
+              :direction="directionOf('name')"
+              @click="$emit('sort', 'name')">
+              Athlète
+            </UiSortButton>
           </th>
-          <th scope="col" :class="[TH_CLASS, 'text-left']">Club</th>
-          <th scope="col" :class="[TH_CLASS, 'text-right']">Poids</th>
+          <th
+            scope="col"
+            :aria-sort="ariaSort('club')"
+            :class="[TH_CLASS, 'text-left']">
+            <UiSortButton
+              :direction="directionOf('club')"
+              @click="$emit('sort', 'club')">
+              Club
+            </UiSortButton>
+          </th>
+          <th
+            scope="col"
+            :aria-sort="ariaSort('bodyWeight')"
+            :class="[TH_CLASS, 'text-right']">
+            <UiSortButton
+              :direction="directionOf('bodyWeight')"
+              icon-side="start"
+              @click="$emit('sort', 'bodyWeight')">
+              Poids
+            </UiSortButton>
+          </th>
           <template v-for="lift in LIFTS" :key="lift.label">
             <th
               v-for="(attempt, index) in lift.attempts"
@@ -65,20 +113,48 @@ const STICKY_CELL =
               <template v-if="index === 0">{{ lift.label }} </template>
               {{ index + 1 }}
             </th>
-            <th scope="col" :class="[TH_CLASS, 'text-right']">
-              {{ lift.bestLabel }}
+            <th
+              scope="col"
+              :aria-sort="ariaSort(lift.sortKey)"
+              :class="[TH_CLASS, 'text-right']">
+              <UiSortButton
+                :direction="directionOf(lift.sortKey)"
+                icon-side="start"
+                @click="$emit('sort', lift.sortKey)">
+                {{ lift.bestLabel }}
+              </UiSortButton>
             </th>
           </template>
-          <th scope="col" :class="[TH_CLASS, DIVIDER, 'text-right']">Total</th>
-          <th scope="col" :class="[TH_CLASS, 'pr-5 text-right']">IWF</th>
+          <th
+            scope="col"
+            :aria-sort="ariaSort('total')"
+            :class="[TH_CLASS, DIVIDER, 'text-right']">
+            <UiSortButton
+              :direction="directionOf('total')"
+              icon-side="start"
+              @click="$emit('sort', 'total')">
+              Total
+            </UiSortButton>
+          </th>
+          <th
+            scope="col"
+            :aria-sort="ariaSort('iwf')"
+            :class="[TH_CLASS, 'pr-5 text-right']">
+            <UiSortButton
+              :direction="directionOf('iwf')"
+              icon-side="start"
+              @click="$emit('sort', 'iwf')">
+              IWF
+            </UiSortButton>
+          </th>
         </tr>
       </thead>
       <tbody v-for="[groupKey, entries] in groupedDetails" :key="groupKey">
-        <tr>
+        <tr v-if="groupKey">
           <th
             scope="colgroup"
             :colspan="COLUMN_COUNT"
-            class="border-fg-strong bg-surface font-display text-fg-strong border-b-2 px-5 pt-5 pb-2.5 text-left text-base font-extrabold tracking-tight uppercase">
+            class="border-fg-strong bg-surface font-condensed text-fg-strong border-b-2 px-5 pt-6 pb-1.5 text-left text-xl leading-none font-bold">
             {{ groupKey }}
           </th>
         </tr>
@@ -106,6 +182,7 @@ const STICKY_CELL =
             </span>
             <span
               class="font-condensed text-fg-muted block text-sm font-medium tabular-nums">
+              <template v-if="!groupKey">{{ entry.group }} · </template>
               {{ entry.detail.athlete?.birthYear ?? PLACEHOLDER }}
               <template v-if="entry.detail.athlete?.licenceId">
                 · lic. {{ entry.detail.athlete.licenceId }}

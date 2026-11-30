@@ -45,7 +45,7 @@ function gap(row: (typeof rows.value)[number]): string {
 
 <template>
   <div>
-    <UiSectionHeader title="Saison vs" accent="records">
+    <UiSectionHeader title="Saison vs records">
       <UiPillGroup
         v-if="seasonOptions.length > 1"
         :model-value="seasonId"
@@ -78,7 +78,7 @@ function gap(row: (typeof rows.value)[number]): string {
               class="border-line border-b last:border-b-0">
               <th
                 scope="row"
-                class="font-display text-fg-strong py-4 pr-2.5 pl-5 text-left text-sm font-extrabold tracking-tight uppercase">
+                class="font-condensed text-fg-strong py-4 pr-2.5 pl-5 text-left text-lg font-bold uppercase">
                 {{ row.lift.label }}
               </th>
               <td class="px-2.5 py-4">
@@ -113,10 +113,7 @@ function gap(row: (typeof rows.value)[number]): string {
                     class="bg-sunken h-2.5 flex-1 overflow-hidden rounded-full"
                     aria-hidden="true">
                     <div
-                      :class="[
-                        'h-full rounded-full',
-                        row.isRecord ? 'bg-primary' : 'bg-tricolor-blue',
-                      ]"
+                      class="bg-tricolor-blue h-full rounded-full"
                       :style="{width: `${row.percent ?? 0}%`}" />
                   </div>
                   <span

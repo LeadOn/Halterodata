@@ -47,6 +47,23 @@ describe("CompetitionList", () => {
     expect(text).not.toContain("undefined");
   });
 
+  it("groupe les compétitions par mois et ne met que le direct en avant", async () => {
+    const component = await mountSuspended(List, {
+      props: {
+        competitions: [
+          buildCompetition({id: 1, date: "2026-08-08T00:00:00", state: 0}),
+          buildCompetition({id: 2, date: "2026-07-28T00:00:00"}),
+        ],
+        totalPages: 1,
+      },
+    });
+
+    const months = component.findAll("h3").map((heading) => heading.text());
+    expect(months).toEqual(["Août 2026", "Juillet 2026"]);
+    expect(component.findAll(".text-accent").length).toBeGreaterThan(0);
+    expect(component.text()).toContain("En cours");
+  });
+
   it("pointe vers la fiche de la compétition", async () => {
     const component = await mountSuspended(List, {
       props: {competitions: [buildCompetition({id: 42})], totalPages: 1},

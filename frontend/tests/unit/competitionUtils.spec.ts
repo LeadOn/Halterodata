@@ -3,11 +3,11 @@ import {
   formatCompetitionDate,
   formatLongDate,
   getDateParts,
+  groupByMonth,
   getAttemptClass,
   getAttemptDisplay,
   getGenderLabel,
   getStatusLabel,
-  getStatusVariant,
   getTypeLabel,
   isInProgress,
   truncateForTitle,
@@ -49,13 +49,33 @@ describe("formatage des dates", () => {
     expect(formatLongDate("2026-08-08T00:00:00")).toBe("8 août 2026");
   });
 
-  it("découpe une date pour les tuiles", () => {
+  it("découpe une date pour les colonnes de date", () => {
     expect(getDateParts("2026-11-22T00:00:00")).toEqual({
       day: "22",
+      weekday: "dim.",
       month: "nov.",
       year: "2026",
     });
     expect(getDateParts(null)).toBeNull();
+  });
+
+  it("regroupe par mois sans changer l'ordre", () => {
+    const groups = groupByMonth([
+      {id: 1, date: "2026-12-19T00:00:00"},
+      {id: 2, date: "2026-12-05T00:00:00"},
+      {id: 3, date: "2026-11-28T00:00:00"},
+      {id: 4, date: null},
+      {id: 5, date: "2026-11-02T00:00:00"},
+    ]);
+
+    expect(groups.map(({label}) => label)).toEqual([
+      "Décembre 2026",
+      "Novembre 2026",
+      "Date inconnue",
+      "Novembre 2026",
+    ]);
+    expect(groups[0]?.items.map(({id}) => id)).toEqual([1, 2]);
+    expect(new Set(groups.map(({key}) => key)).size).toBe(4);
   });
 
   it("rend un tiret quand la date est absente ou invalide", () => {
@@ -85,12 +105,6 @@ describe("libellés", () => {
 });
 
 describe("état de compétition", () => {
-  it("ne fait ressortir que l'état « en cours »", () => {
-    expect(getStatusVariant(0)).toBe("primary");
-    expect(getStatusVariant(1)).toBe("neutral");
-    expect(getStatusVariant(42)).toBe("outline");
-  });
-
   it("détecte une compétition en cours", () => {
     expect(isInProgress(0)).toBe(true);
     expect(isInProgress(1)).toBe(false);

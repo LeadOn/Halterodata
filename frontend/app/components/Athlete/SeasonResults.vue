@@ -9,6 +9,8 @@ import {
 } from "~/lib/utils/competition";
 import {PLACEHOLDER, formatKg, formatScore} from "~/lib/utils/format";
 import {formatSeason} from "~/lib/utils/season";
+import {positiveOrNull, sortRows} from "~/lib/utils/sort";
+import type {SortDirection, SortValue} from "~/lib/utils/sort";
 
 /** Résultats d'une saison, essai par essai, ou de toute la carrière. */
 const props = defineProps<{results: AthleteResultDto[]}>();
@@ -30,7 +32,36 @@ const seasonOptions = computed(() => [
   {label: `Toutes · ${props.results.length}`, value: null},
 ]);
 
-const shown = computed(() => filterBySeason(props.results, seasonId.value));
+/** Colonnes triables : valeur de tri et sens du premier clic. */
+const SORTABLE = {
+  date: {get: (result) => result.date, first: "desc"},
+  bodyWeight: {
+    get: (result) => positiveOrNull(result.bodyWeight),
+    first: "desc",
+  },
+  total: {get: (result) => positiveOrNull(result.total), first: "desc"},
+  iwf: {get: (result) => positiveOrNull(result.iwf), first: "desc"},
+  rank: {get: (result) => result.rank, first: "asc"},
+} satisfies Record<
+  string,
+  {get: (result: AthleteResultDto) => SortValue; first: SortDirection}
+>;
+type SortKey = keyof typeof SORTABLE;
+
+// Sans clic, l'ordre de l'API : du plus récent au plus ancien.
+const {sort, toggle, directionOf, ariaSort} = useTableSort<SortKey>();
+
+function sortBy(key: SortKey): void {
+  toggle(key, SORTABLE[key].first);
+}
+
+const shown = computed(() => {
+  const results = filterBySeason(props.results, seasonId.value);
+  const current = sort.value;
+  return current
+    ? sortRows(results, SORTABLE[current.key].get, current.direction)
+    : results;
+});
 const title = computed(() => {
   const season = seasons.value.find(({id}) => id === seasonId.value);
   return season ? formatSeason(season.name) : "toutes saisons";
@@ -58,7 +89,7 @@ const DIVIDER = "border-line border-l";
 
 <template>
   <div>
-    <UiSectionHeader title="Résultats" :accent="title">
+    <UiSectionHeader :title="`Résultats ${title}`">
       <UiPillGroup
         :model-value="seasonId"
         label="Saison affichée"
@@ -75,9 +106,28 @@ const DIVIDER = "border-line border-l";
         <table class="w-full min-w-265 border-collapse text-sm">
           <thead>
             <tr class="border-line border-b">
-              <th scope="col" :class="[TH_CLASS, 'pl-5 text-left']">Date</th>
+              <th
+                scope="col"
+                :aria-sort="ariaSort('date')"
+                :class="[TH_CLASS, 'pl-5 text-left']">
+                <UiSortButton
+                  :direction="directionOf('date')"
+                  @click="sortBy('date')">
+                  Date
+                </UiSortButton>
+              </th>
               <th scope="col" :class="[TH_CLASS, 'text-left']">Compétition</th>
-              <th scope="col" :class="[TH_CLASS, 'text-right']">Poids</th>
+              <th
+                scope="col"
+                :aria-sort="ariaSort('bodyWeight')"
+                :class="[TH_CLASS, 'text-right']">
+                <UiSortButton
+                  :direction="directionOf('bodyWeight')"
+                  icon-side="start"
+                  @click="sortBy('bodyWeight')">
+                  Poids
+                </UiSortButton>
+              </th>
               <template v-for="lift in LIFTS" :key="lift.label">
                 <th
                   v-for="(attempt, index) in lift.attempts"
@@ -88,11 +138,38 @@ const DIVIDER = "border-line border-l";
                   {{ index + 1 }}
                 </th>
               </template>
-              <th scope="col" :class="[TH_CLASS, DIVIDER, 'text-right']">
-                Total
+              <th
+                scope="col"
+                :aria-sort="ariaSort('total')"
+                :class="[TH_CLASS, DIVIDER, 'text-right']">
+                <UiSortButton
+                  :direction="directionOf('total')"
+                  icon-side="start"
+                  @click="sortBy('total')">
+                  Total
+                </UiSortButton>
               </th>
-              <th scope="col" :class="[TH_CLASS, 'text-right']">IWF</th>
-              <th scope="col" :class="[TH_CLASS, 'pr-5 text-center']">Rang</th>
+              <th
+                scope="col"
+                :aria-sort="ariaSort('iwf')"
+                :class="[TH_CLASS, 'text-right']">
+                <UiSortButton
+                  :direction="directionOf('iwf')"
+                  icon-side="start"
+                  @click="sortBy('iwf')">
+                  IWF
+                </UiSortButton>
+              </th>
+              <th
+                scope="col"
+                :aria-sort="ariaSort('rank')"
+                :class="[TH_CLASS, 'pr-5 text-center']">
+                <UiSortButton
+                  :direction="directionOf('rank')"
+                  @click="sortBy('rank')">
+                  Rang
+                </UiSortButton>
+              </th>
             </tr>
           </thead>
           <tbody>

@@ -12,40 +12,15 @@
         class="font-display mt-5 text-3xl leading-[1.05] font-extrabold tracking-tight text-balance uppercase sm:text-5xl">
         {{ clubName }}
       </h1>
-      <p
-        v-if="club?.season"
-        class="font-condensed text-on-navy-accent mt-3 text-[0.9375rem] font-semibold tracking-wide uppercase">
+      <p v-if="club?.season" class="text-on-navy-muted mt-3">
         Saison {{ formatSeason(club.season.name) }}
       </p>
-      <dl class="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div
-          v-for="tile in tiles"
-          :key="tile.label"
-          :class="[
-            'rounded-2xl px-5 py-4',
-            tile.emphasis
-              ? 'bg-primary text-on-primary'
-              : 'bg-navy-raised/60 border-on-navy/10 border',
-          ]">
-          <dd
-            class="font-condensed text-4xl leading-none font-bold tabular-nums">
-            {{ tile.value }}
-          </dd>
-          <dt
-            :class="[
-              'mt-1.5 text-sm',
-              tile.emphasis ? undefined : 'text-on-navy-muted',
-            ]">
-            {{ tile.label }}
-          </dt>
-        </div>
-      </dl>
+      <UiFactList :facts="facts" class="mt-8" />
     </UiPageHero>
 
-    <div class="page-container py-14 sm:py-20">
+    <div class="page-container py-12 sm:py-16">
       <UiSectionHeader
-        title="Les"
-        accent="athlètes"
+        title="Athlètes"
         description="Classés par leur meilleur IWF de la saison. Un nom ouvre la fiche de l'athlète.">
         <UiPillGroup
           v-if="seasonOptions.length > 1"
@@ -85,26 +60,21 @@
         </p>
       </UiCard>
 
-      <section v-if="club && club.competitions.length > 0" class="mt-16">
-        <UiSectionHeader title="Ses" accent="compétitions" />
-        <ul class="grid gap-2 md:grid-cols-2">
-          <li v-for="competition in club.competitions" :key="competition.id">
-            <NuxtLink
-              :to="`/competition/${competition.id}`"
-              class="border-line bg-surface hover:border-line-strong flex items-center gap-4 rounded-2xl border p-3 transition-colors duration-150">
-              <UiDateTile :date="competition.date" />
-              <span class="min-w-0 flex-1">
-                <span class="text-fg-strong block font-bold">
-                  {{ competition.name ?? PLACEHOLDER }}
-                </span>
-                <span class="text-fg-muted block text-sm">
-                  {{ competition.athletes }} athlète(s) du club
-                </span>
+      <section v-if="club && club.competitions.length > 0" class="mt-14">
+        <UiSectionHeader title="Compétitions de la saison" />
+        <UiDatedList :items="club.competitions" :get-link="getCompetitionLink">
+          <template #item="{item}">
+            <span class="min-w-0 flex-1">
+              <span
+                class="text-fg-strong group-hover:text-link block font-semibold transition-colors duration-150">
+                {{ item.name ?? PLACEHOLDER }}
               </span>
-              <UiIcon name="chevron-right" class="text-fg-muted shrink-0" />
-            </NuxtLink>
-          </li>
-        </ul>
+              <span class="text-fg-muted mt-0.5 block text-sm">
+                {{ item.athletes }} athlète(s) du club
+              </span>
+            </span>
+          </template>
+        </UiDatedList>
       </section>
     </div>
   </div>
@@ -180,30 +150,25 @@ const rankedAthletes = computed(() => {
   return rankClubAthletes(athletes);
 });
 
-const tiles = computed(() => {
+const facts = computed(() => {
   const athletes = club.value?.athletes ?? [];
   const women = athletes.filter((entry) => entry.sex === "F").length;
   const men = athletes.filter((entry) => entry.sex === "M").length;
   const bestIwf = Math.max(0, ...athletes.map((entry) => entry.bestIwf ?? 0));
   return [
+    {label: "Athlètes classés", value: formatInteger(athletes.length)},
+    {label: "Femmes / hommes", value: `${women} / ${men}`},
     {
-      label: "athlètes classés",
-      value: formatInteger(athletes.length),
-      emphasis: false,
-    },
-    {label: "femmes / hommes", value: `${women} / ${men}`, emphasis: false},
-    {
-      label: "compétitions disputées",
+      label: "Compétitions disputées",
       value: formatInteger(club.value?.competitions.length ?? 0),
-      emphasis: false,
     },
-    {
-      label: "meilleur IWF du club",
-      value: formatScore(bestIwf),
-      emphasis: true,
-    },
+    {label: "Meilleur IWF du club", value: formatScore(bestIwf)},
   ];
 });
+
+function getCompetitionLink(competition: {id: number}): string {
+  return `/competition/${competition.id}`;
+}
 
 useSeoMeta({
   title: () => clubName.value,
